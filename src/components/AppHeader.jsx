@@ -1,7 +1,7 @@
-import { CalendarDays, CalendarClock, CreditCard, LayoutDashboard, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { CalendarDays, CalendarClock, CreditCard, LayoutDashboard, LogOut, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { MONTH_FULL_NAMES } from '../data';
 
-export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, activeTab, onTab }) {
+export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, activeTab, onTab, userEmail, syncStatus, onSignOut }) {
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
     { id: 'ganhos', label: 'Ganhos', Icon: TrendingUp },
@@ -47,6 +47,14 @@ export function AppHeader({ people, userFilter, onUserFilter, month, year, onMon
             </div>
             <button type="button" onClick={onToggleTheme} className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 transition hover:bg-slate-200" aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'} aria-pressed={darkMode}>
               {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <div className="flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5">
+              <span className={`h-2 w-2 rounded-full ${syncStatus === 'sync-error' ? 'bg-rose-500' : syncStatus === 'saving' ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden="true" />
+              <span className="hidden text-xs text-slate-600 sm:inline">{syncStatus === 'saving' ? 'Salvando...' : syncStatus === 'sync-error' ? 'Sem sincronização' : 'Sincronizado'}</span>
+            </div>
+            <span className="hidden max-w-36 truncate text-xs text-slate-500 xl:inline" title={userEmail}>{userEmail}</span>
+            <button type="button" onClick={onSignOut} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200" aria-label="Sair da conta">
+              <LogOut size={15} /> <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </div>

@@ -49,6 +49,27 @@ export const DEFAULT_STATE = {
   ]
 };
 
+export function createEmptyState() {
+  return {
+    pessoas: ['Jonnas', 'Lídia'],
+    gastosFixos: [],
+    ganhos: [],
+    gastos: [],
+    cartoes: [],
+    comprasCartao: []
+  };
+}
+
+export function readSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? normalizeState(JSON.parse(raw)) : null;
+  } catch (error) {
+    console.warn('Não foi possível carregar os dados salvos para migração.', error);
+    return null;
+  }
+}
+
 export function createInitialState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

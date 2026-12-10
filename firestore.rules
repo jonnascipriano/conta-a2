@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthorizedMember() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'jonnascipriano@gmail.com',
+          'loiolalidia486@gmail.com'
+        ];
+    }
+
+    match /households/conta-a2 {
+      allow read, create, update: if isAuthorizedMember();
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
