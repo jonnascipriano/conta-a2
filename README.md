@@ -13,6 +13,6 @@ Para validar ou gerar a versão de produção, execute `npm run build`. Os arqui
 
 ## Publicar no GitHub Pages
 
-O workflow em `.github/workflows/deploy.yml` compila e publica o site automaticamente quando há um push para `main`. No repositório, abra **Settings → Pages** e escolha **GitHub Actions** como fonte de publicação. Depois do primeiro deploy, o site ficará disponível em `https://jonnascipriano.github.io/conta-a2/`.
+O workflow em `.github/workflows/deploy.yml` compila e publica o site automaticamente quando há um push para `main`, e tenta habilitar o Pages. Se a configuração automática não for permitida, abra **Settings → Pages** e escolha **GitHub Actions** como fonte de publicação. Depois do primeiro deploy, o site ficará disponível em `https://jonnascipriano.github.io/conta-a2/`.
 
 `legacy.html` contém a versão anterior em HTML e JavaScript puro. Como `file://` e o servidor Vite possuem armazenamentos locais separados, use **Exportar dados para a versão React** na versão anterior e depois **Importar** no Dashboard React para migrar seus lançamentos.
