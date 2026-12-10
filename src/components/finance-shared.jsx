@@ -1,4 +1,4 @@
-export const cardClass = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
+export const cardClass = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5';
 export const inputClass = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
 export const smallInputClass = 'rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500';
 export const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition';
@@ -9,7 +9,7 @@ export function UserBadge({ user }) {
     : user === 'Lídia'
       ? 'bg-purple-100 text-purple-800'
       : 'bg-amber-100 text-amber-800';
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${colors}`}>{user}</span>;
+  return <span className={`inline-flex max-w-full break-words items-center rounded-full px-2 py-0.5 text-xs font-medium ${colors}`}>{user}</span>;
 }
 
 export function Field({ label, children, className = '' }) {
@@ -39,7 +39,7 @@ export function UserChoices({ value, onChange, color = 'emerald', people = ['Jon
             checked={value === person}
             onChange={() => onChange(person)}
           />
-          <span className={`block rounded-xl border border-slate-200 px-3 py-2 text-center text-sm font-medium text-slate-700 transition peer-checked:text-white ${selectedColor}`}>
+          <span className={`block min-w-0 break-words rounded-xl border border-slate-200 px-2 py-2 text-center text-sm font-medium leading-tight text-slate-700 transition peer-checked:text-white ${selectedColor}`}>
             {person}
           </span>
         </label>

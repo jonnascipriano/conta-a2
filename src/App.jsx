@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { createEmptyState, DEFAULT_STATE, normalizeState, readSavedState, THEME_KEY } from './data';
+import { createEmptyState, DEFAULT_STATE, getPurchaseParticipants, normalizeState, OTHER_PEOPLE_FILTER, readSavedState, THEME_KEY } from './data';
 import {
   initializeFinance,
   isAllowedEmail,
@@ -140,7 +140,7 @@ function App() {
 
   function selectUser(person) {
     setUserFilter(person);
-    if (person !== 'Todos') setDefaultUser(person);
+    if (person !== 'Todos' && person !== OTHER_PEOPLE_FILTER) setDefaultUser(person);
   }
 
   function confirmAction() {
@@ -219,6 +219,11 @@ function App() {
     }
   }
 
+  const peopleForHeader = [...new Set([
+    ...data.pessoas,
+    ...data.comprasCartao.flatMap(purchase => getPurchaseParticipants(purchase).map(({ usuario }) => usuario))
+  ])];
+
   if (!user || !user.emailVerified || !isAllowedEmail(user.email)) {
     return <AuthPanel user={user} authLoading={authLoading} onSignOut={handleSignOut} />;
   }
@@ -271,7 +276,7 @@ function App() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <AppHeader
-        people={data.pessoas}
+        people={peopleForHeader}
         userFilter={userFilter}
         onUserFilter={selectUser}
         month={month}
@@ -287,7 +292,7 @@ function App() {
         onSignOut={handleSignOut}
       />
       {syncError && <div role="alert" className="bg-rose-100 px-4 py-2 text-center text-sm text-rose-800">{syncError}</div>}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
         <div className={activeTab === 'dashboard' ? '' : 'hidden'}>
           <Dashboard data={data} userFilter={userFilter} month={month} year={year} darkMode={darkMode} onRestore={restoreDemo} onClear={clearAll} onExport={exportBackup} onImport={importBackup} active={activeTab === 'dashboard'} />
         </div>

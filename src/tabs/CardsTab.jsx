@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, MONTH_FULL_NAMES } from '../data';
+import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { buttonClass, cardClass, DataTable, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
 
 export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUser, setUserFilter, month, year, notify, askConfirm }) {
@@ -52,6 +52,10 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
     if (!name) return;
     if (name.toLocaleLowerCase('pt-BR') === 'todos') {
       notify('“Todos” é um nome reservado para o filtro.');
+      return;
+    }
+    if (name.toLocaleLowerCase('pt-BR') === OTHER_PEOPLE_FILTER.toLocaleLowerCase('pt-BR')) {
+      notify(`“${OTHER_PEOPLE_FILTER}” é um nome reservado para o filtro.`);
       return;
     }
     if (data.pessoas.some(person => person.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) {
@@ -180,7 +184,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
               </div>
             </details>
             <Field label="Descrição"><input className={inputClass} required value={purchase.descricao} onChange={event => setPurchase(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Notebook, Mercado" /></Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={purchase.divididoComLidia ? 'Valor total da parcela (R$)' : 'Valor da parcela (R$)'}><input className={inputClass} type="number" min="0.01" step="0.01" required value={purchase.valorParcela} onChange={event => setPurchase(current => ({ ...current, valorParcela: event.target.value }))} placeholder="0,00" /></Field>
               <Field label="Total de parcelas"><input className={inputClass} type="number" min="1" max="60" required value={purchase.totalParcelas} onChange={event => setPurchase(current => ({ ...current, totalParcelas: event.target.value, parcelaInicial: String(Math.min(Number(current.parcelaInicial), Number(event.target.value) || 1)) }))} /></Field>
             </div>
@@ -196,7 +200,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
                 <span className="mt-0.5 block text-[11px] leading-relaxed text-indigo-700">Informe o valor integral da parcela; metade será atribuída a cada pessoa, sem alterar o total da fatura.</span>
               </span>
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Parcela inicial"><input className={inputClass} type="number" min="1" max={totalInstallments} required value={purchase.parcelaInicial} onChange={event => setPurchase(current => ({ ...current, parcelaInicial: event.target.value }))} /></Field>
               <Field label="Mês de início"><input className={inputClass} type="month" required value={purchase.mesInicio} onChange={event => setPurchase(current => ({ ...current, mesInicio: event.target.value }))} /></Field>
             </div>

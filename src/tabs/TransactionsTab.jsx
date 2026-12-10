@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { EXPENSE_CATEGORIES, formatBRL, formatDateBR, generateId, getTodayISO, INCOME_CATEGORIES, PAYMENT_TYPES } from '../data';
+import { EXPENSE_CATEGORIES, formatBRL, formatDateBR, generateId, getTodayISO, INCOME_CATEGORIES, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
 
 export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, notify, askConfirm }) {
@@ -72,7 +72,7 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
   }
 
   const filtered = data[collection]
-    .filter(item => userFilter === 'Todos' || item.usuario === userFilter)
+    .filter(item => matchesPersonFilter(item.usuario, userFilter))
     .filter(item => categoryFilter === 'Todas' || item.categoria === categoryFilter)
     .filter(item => income || paymentFilter === 'Todos' || item.pagamento === paymentFilter)
     .filter(item => !search || item.descricao.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')) || (item.observacoes || '').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')))
@@ -89,7 +89,7 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
         </div>
         <form className="space-y-3.5" onSubmit={submit}>
           <Field label="Usuário"><UserChoices value={form.usuario} onChange={usuario => setForm(current => ({ ...current, usuario }))} color={accent} /></Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Valor (R$)"><input className={inputClass} type="number" min="0.01" step="0.01" required value={form.valor} onChange={event => setForm(current => ({ ...current, valor: event.target.value }))} placeholder="0,00" /></Field>
             <Field label="Data"><input className={inputClass} type="date" required value={form.data} onChange={event => setForm(current => ({ ...current, data: event.target.value }))} /></Field>
           </div>
@@ -115,15 +115,15 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
       <section className={`${cardClass} lg:col-span-8`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-base font-semibold text-slate-900">Histórico de {income ? 'Ganhos' : 'Gastos'}</h2><p className="text-xs text-slate-500">Total filtrado: {formatBRL(total)} ({filtered.length} registro(s))</p></div>
-          <div className="flex flex-wrap gap-2">
-            <label className="relative">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <label className="relative w-full sm:w-auto">
               <span className="sr-only">Buscar descrição</span><Search size={14} className="absolute left-2.5 top-2 text-slate-400" />
-              <input className={`${smallInputClass} pl-8`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar descrição..." />
+              <input className={`${smallInputClass} w-full pl-8 sm:w-auto`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar descrição..." />
             </label>
-            <select className={smallInputClass} value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
+            <select className={`${smallInputClass} w-full sm:w-auto`} value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
               <option value="Todas">Todas categorias</option>{categories.map(category => <option key={category}>{category}</option>)}
             </select>
-            {!income && <select className={smallInputClass} value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}><option value="Todos">Todos pagamentos</option>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select>}
+            {!income && <select className={`${smallInputClass} w-full sm:w-auto`} value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}><option value="Todos">Todos pagamentos</option>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select>}
           </div>
         </div>
         <div className="overflow-x-auto">

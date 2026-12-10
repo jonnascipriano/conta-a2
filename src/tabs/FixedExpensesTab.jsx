@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { FIXED_CATEGORIES, formatBRL, formatDateBR, generateId, getFixedExpenseOccurrence, getTodayISO, PAYMENT_TYPES } from '../data';
+import { FIXED_CATEGORIES, formatBRL, formatDateBR, generateId, getFixedExpenseOccurrence, getTodayISO, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, UserBadge } from '../components/finance-shared';
 
 export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notify, askConfirm }) {
@@ -36,7 +36,7 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
   }
 
   const fixedExpenses = useMemo(() => data.gastosFixos
-    .filter(item => userFilter === 'Todos' || item.usuario === userFilter)
+    .filter(item => matchesPersonFilter(item.usuario, userFilter))
     .map(item => ({ item, occurrence: getFixedExpenseOccurrence(item) }))
     .filter(({ occurrence }) => statusFilter === 'all' || (statusFilter === 'paid' ? occurrence.paidThisMonth : !occurrence.paidThisMonth))
     .filter(({ item }) => paymentFilter === 'all' || item.pagamento === paymentFilter)
@@ -95,12 +95,12 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
         <p className="mb-4 text-xs text-slate-500">Acompanhe vencimentos que se repetem todo mês.</p>
         <form className="space-y-3.5" onSubmit={addFixedExpense}>
           <Field label="Descrição"><input className={inputClass} required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Aluguel, Água, Empréstimo" /></Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Valor mensal (R$)"><input className={inputClass} type="number" step="0.01" min="0.01" required value={form.valor} onChange={event => setForm(current => ({ ...current, valor: event.target.value }))} placeholder="0,00" /></Field>
             <Field label="Dia do vencimento"><input className={inputClass} type="number" min="1" max="31" required value={form.diaVencimento} onChange={event => setForm(current => ({ ...current, diaVencimento: event.target.value }))} /><span className="mt-1 block text-[11px] font-normal text-slate-500">Em meses curtos, vence no último dia.</span></Field>
           </div>
           <Field label="Responsável"><select className={inputClass} value={form.usuario} onChange={event => setForm(current => ({ ...current, usuario: event.target.value }))}><option>Jonnas</option><option>Lídia</option></select></Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Categoria"><select className={inputClass} value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))}>{FIXED_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></Field>
             <Field label="Pagamento"><select className={inputClass} value={form.pagamento} onChange={event => setForm(current => ({ ...current, pagamento: event.target.value }))}>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select></Field>
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArcElement, CategoryScale, Chart as ChartJS, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { Download, Upload } from 'lucide-react';
-import { formatBRL, formatDateBR, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, matchesMonthYear, MONTH_FULL_NAMES, MONTH_NAMES } from '../data';
+import { formatBRL, formatDateBR, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, isAdditionalPerson, matchesMonthYear, matchesPersonFilter, MONTH_FULL_NAMES, MONTH_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { cardClass, UserBadge } from '../components/finance-shared';
 
 ChartJS.register(ArcElement, CategoryScale, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip);
@@ -90,7 +90,7 @@ function FinanceCharts({ categories, annualData, year, month, userFilter, darkMo
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
+      <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-5">
         <div className="mb-4">
           <h2 className="text-base font-semibold text-slate-900">Gastos Mensais por Categoria</h2>
           <p className="text-xs text-slate-500">{MONTH_FULL_NAMES[month - 1]} de {year} ({userFilter})</p>
@@ -99,7 +99,7 @@ function FinanceCharts({ categories, annualData, year, month, userFilter, darkMo
           {Object.keys(categories).length ? <canvas ref={pieCanvas} /> : <div className="flex h-full items-center justify-center text-sm text-slate-400">Sem gastos registrados neste mês</div>}
         </div>
       </section>
-      <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
+      <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-7">
         <div className="mb-4">
           <h2 className="text-base font-semibold text-slate-900">Gastos Anuais (Jan – Dez)</h2>
           <p className="text-xs text-slate-500">Ano {year} • Gastos diretos + faturas de cartão ({userFilter})</p>
@@ -112,7 +112,7 @@ function FinanceCharts({ categories, annualData, year, month, userFilter, darkMo
 
 export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, onClear, onExport, onImport, active }) {
   const backupInput = useRef(null);
-  const matchesUser = user => userFilter === 'Todos' || user === userFilter;
+  const matchesUser = user => matchesPersonFilter(user, userFilter);
   const incomeMonth = data.ganhos.filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, month));
   const expenseMonth = data.gastos.filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, month));
   const cardInstallments = data.comprasCartao.flatMap(purchase => {
@@ -129,9 +129,12 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
   const cardUsers = data.comprasCartao
     .flatMap(purchase => getPurchaseParticipants(purchase).map(({ usuario }) => usuario))
     .filter(user => typeof user === 'string' && user.trim());
+  const allUsers = [...new Set([...data.pessoas, ...cardUsers])];
   const users = userFilter === 'Todos'
-    ? [...new Set([...data.pessoas, ...cardUsers])]
-    : [userFilter];
+    ? allUsers
+    : userFilter === OTHER_PEOPLE_FILTER
+      ? allUsers.filter(isAdditionalPerson)
+      : [userFilter];
 
   const categories = {};
   expenseMonth.forEach(item => { categories[item.categoria] = (categories[item.categoria] || 0) + Number(item.valor); });
@@ -169,7 +172,7 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
       </div>
       <FinanceCharts categories={categories} annualData={annualData} year={year} month={month} userFilter={userFilter} darkMode={darkMode} active={active} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-5">
           <h2 className="mb-4 text-base font-semibold text-slate-900">Resumo por Pessoa (Mês)</h2>
           <div className="space-y-4">
             {users.map(user => {
@@ -177,23 +180,26 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
               const direct = data.gastos.filter(item => item.usuario === user && matchesMonthYear(item.data, year, month)).reduce((sum, item) => sum + Number(item.valor), 0);
               const card = data.comprasCartao.reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, user), 0);
               const personBalance = gains - direct - card;
+              const additionalPerson = isAdditionalPerson(user);
               return (
                 <article key={user} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2"><UserBadge user={user} /><span className="text-xs text-slate-500">{MONTH_FULL_NAMES[month - 1]} {year}</span></div>
-                    <span className={`text-xs font-semibold ${personBalance >= 0 ? 'text-blue-700' : 'text-rose-600'}`}>Saldo: {formatBRL(personBalance)}</span>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2"><UserBadge user={user} /><span className="text-xs text-slate-500">{MONTH_FULL_NAMES[month - 1]} {year}</span></div>
+                    {!additionalPerson && <span className={`whitespace-nowrap text-xs font-semibold ${personBalance >= 0 ? 'text-blue-700' : 'text-rose-600'}`}>Saldo: {formatBRL(personBalance)}</span>}
                   </div>
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
-                    <SummaryValue label="Ganhos" value={gains} color="text-emerald-600" />
-                    <SummaryValue label="Gastos Diretos" value={direct} color="text-rose-600" />
-                    <SummaryValue label="Cartão" value={card} color="text-indigo-600" />
-                  </div>
+                  {additionalPerson
+                    ? <div className="text-xs"><SummaryValue label="Cartão" value={card} color="text-indigo-600" /></div>
+                    : <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                      <SummaryValue label="Ganhos" value={gains} color="text-emerald-600" />
+                      <SummaryValue label="Gastos Diretos" value={direct} color="text-rose-600" />
+                      <SummaryValue label="Cartão" value={card} color="text-indigo-600" />
+                    </div>}
                 </article>
               );
             })}
           </div>
         </section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Movimentações do Mês</h2>
             <div className="flex items-center gap-2">
@@ -211,7 +217,7 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
               return (
                 <div key={`${item.type}-${item.date}-${item.description}-${index}`} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">{item.users.map(user => <UserBadge key={user} user={user} />)}<p className="truncate text-sm font-medium text-slate-900">{item.description}</p></div>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">{item.users.map(user => <UserBadge key={user} user={user} />)}<p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{item.description}</p></div>
                     <p className="mt-0.5 text-xs text-slate-500 opacity-80">{formatDateBR(item.date)} • {item.meta}</p>
                   </div>
                   <span className={`whitespace-nowrap text-sm font-semibold ${color}`}>{isIncome ? '+' : '-'} {formatBRL(item.value)}</span>

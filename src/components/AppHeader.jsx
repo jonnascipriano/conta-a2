@@ -1,5 +1,5 @@
 import { CalendarDays, CalendarClock, CreditCard, LayoutDashboard, LogOut, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
-import { MONTH_FULL_NAMES } from '../data';
+import { isAdditionalPerson, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 
 export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, activeTab, onTab, userEmail, syncStatus, onSignOut }) {
   const tabs = [
@@ -10,20 +10,21 @@ export function AppHeader({ people, userFilter, onUserFilter, month, year, onMon
     { id: 'fixos', label: 'Gastos Fixos', Icon: CalendarClock }
   ];
   const years = Array.from({ length: 5 }, (_, index) => year - 2 + index);
+  const personFilters = ['Todos', 'Jonnas', 'Lídia', ...(people.some(isAdditionalPerson) ? [OTHER_PEOPLE_FILTER] : [])];
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm"><Wallet size={20} /></div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-lg font-bold leading-tight tracking-tight text-slate-900">Conta A2</h1>
               <p className="text-xs text-slate-500">Sua vida financeira em equilíbrio</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div className="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-1" role="group" aria-label="Filtro de usuário">
-              {['Todos', ...people].map(person => (
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end sm:gap-3">
+            <div className="inline-flex max-w-full min-w-0 overflow-x-auto rounded-lg bg-slate-100 p-1" role="group" aria-label="Filtro de usuário">
+              {personFilters.map(person => (
                 <button
                   type="button"
                   key={person}

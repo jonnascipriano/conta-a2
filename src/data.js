@@ -1,5 +1,6 @@
 export const STORAGE_KEY = 'conta_a2_financas_v1';
 export const THEME_KEY = 'conta_a2_theme_v1';
+export const OTHER_PEOPLE_FILTER = 'Outros';
 
 export const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 export const MONTH_FULL_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -7,6 +8,16 @@ export const EXPENSE_CATEGORIES = ['Alimentação', 'Moradia', 'Transporte', 'Sa
 export const FIXED_CATEGORIES = ['Moradia', 'Contas', 'Empréstimos', 'Alimentação', 'Transporte', 'Saúde', 'Educação', 'Outros'];
 export const PAYMENT_TYPES = ['Pix', 'Débito', 'Dinheiro', 'Transferência', 'Boleto'];
 export const INCOME_CATEGORIES = ['Salário', 'Freelance', 'Investimentos', 'Outros'];
+
+export function isAdditionalPerson(person) {
+  return typeof person === 'string' && person !== 'Jonnas' && person !== 'Lídia';
+}
+
+export function matchesPersonFilter(person, filter) {
+  if (filter === 'Todos') return true;
+  if (filter === OTHER_PEOPLE_FILTER) return isAdditionalPerson(person);
+  return person === filter;
+}
 
 export const DEFAULT_STATE = {
   pessoas: ['Jonnas', 'Lídia'],
@@ -137,10 +148,17 @@ export function getPurchaseShareValue(purchase, amount, userFilter = 'Todos') {
   const participants = getPurchaseParticipants(purchase);
   const centsPerPerson = Math.floor(totalCents / participants.length);
   const remainingCents = totalCents % participants.length;
+  const shareForParticipant = index => centsPerPerson + (index < remainingCents ? 1 : 0);
+  if (userFilter === OTHER_PEOPLE_FILTER) {
+    return participants.reduce((sum, participant, index) => (
+      sum + (isAdditionalPerson(participant.usuario) ? shareForParticipant(index) : 0)
+    ), 0) / 100;
+  }
+
   const participantIndex = participants.findIndex(participant => participant.usuario === userFilter);
   if (participantIndex === -1) return 0;
 
-  return (centsPerPerson + (participantIndex < remainingCents ? 1 : 0)) / 100;
+  return shareForParticipant(participantIndex) / 100;
 }
 
 export function getInstallmentForMonth(purchase, year, month) {
