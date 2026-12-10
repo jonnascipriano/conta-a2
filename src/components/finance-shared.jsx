@@ -1,3 +1,5 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+
 export const cardClass = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5';
 export const inputClass = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
 export const smallInputClass = 'rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500';
@@ -48,11 +50,40 @@ export function UserChoices({ value, onChange, color = 'emerald', people = ['Jon
   );
 }
 
-export function DataTable({ headers, rows, emptyText, colSpan }) {
+export function DataTable({ headers, rows, emptyText, colSpan, sortBy, sortDirection, onSort }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left">
-        <thead><tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">{headers.map(header => <th key={header} className="whitespace-nowrap px-3 py-2.5">{header}</th>)}</tr></thead>
+        <thead>
+          <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {headers.map(header => {
+              const label = typeof header === 'string' ? header : header.label;
+              const sortKey = typeof header === 'string' ? null : header.sortKey;
+              const sortable = Boolean(onSort && sortKey);
+              const isSorted = sortBy === sortKey;
+              const SortIcon = isSorted
+                ? sortDirection === 'asc' ? ArrowUp : ArrowDown
+                : ArrowUpDown;
+              return (
+                <th
+                  key={label}
+                  className="whitespace-nowrap px-3 py-2.5"
+                  aria-sort={sortable && isSorted ? sortDirection === 'asc' ? 'ascending' : 'descending' : undefined}
+                >
+                  {sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => onSort(sortKey)}
+                      className="inline-flex items-center gap-1.5 text-left transition hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    >
+                      {label}<SortIcon size={13} aria-hidden="true" />
+                    </button>
+                  ) : label}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
         <tbody className="divide-y divide-slate-100 text-sm">
           {rows.length ? rows : <tr><td colSpan={colSpan} className="py-8 text-center text-sm text-slate-400">{emptyText}</td></tr>}
         </tbody>

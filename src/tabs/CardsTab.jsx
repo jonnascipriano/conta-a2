@@ -8,6 +8,8 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   const [cardDueDay, setCardDueDay] = useState('10');
   const [purchase, setPurchase] = useState(() => blankPurchase(defaultUser, month, year));
   const [cardFilter, setCardFilter] = useState('Todos');
+  const [billSort, setBillSort] = useState({ key: null, direction: 'asc' });
+  const [purchaseSort, setPurchaseSort] = useState({ key: null, direction: 'asc' });
   const [newPersonName, setNewPersonName] = useState('');
 
   useEffect(() => {
@@ -136,6 +138,24 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
       card: data.cartoes.find(card => card.id === item.cartaoId)
     }] : [];
   });
+  const sortedBillRows = sortRows(billRows, billSort, (row, key) => ({
+    card: row.card?.nome || '',
+    users: getPurchaseParticipants(row.item).map(({ usuario }) => usuario).join(', '),
+    description: row.item.descricao,
+    installment: row.installment.numero,
+    value: row.amount
+  })[key]);
+  const purchaseRows = purchasesForCard.map(item => ({
+    item,
+    card: data.cartoes.find(entry => entry.id === item.cartaoId)
+  }));
+  const sortedPurchaseRows = sortRows(purchaseRows, purchaseSort, (row, key) => ({
+    card: row.card?.nome || '',
+    users: getPurchaseParticipants(row.item).map(({ usuario }) => usuario).join(', '),
+    description: row.item.descricao,
+    start: `${row.item.mesInicio}-${String(row.item.parcelaInicial).padStart(2, '0')}`,
+    value: getPurchaseShareValue(row.item, row.item.valorParcela, userFilter)
+  })[key]);
 
   return (
     <section className="space-y-6">
@@ -234,10 +254,20 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
           ))}
         </div>
         <DataTable
-          headers={['Cartão', 'Usuário(s)', 'Descrição', 'Parcela', 'Valor', 'Ações']}
+          headers={[
+            { label: 'Cartão', sortKey: 'card' },
+            { label: 'Usuário(s)', sortKey: 'users' },
+            { label: 'Descrição', sortKey: 'description' },
+            { label: 'Parcela', sortKey: 'installment' },
+            { label: 'Valor', sortKey: 'value' },
+            'Ações'
+          ]}
           emptyText="Nenhuma parcela na fatura deste mês."
           colSpan={6}
-          rows={billRows.map(({ item, installment, amount, card }) => (
+          sortBy={billSort.key}
+          sortDirection={billSort.direction}
+          onSort={key => toggleSort(setBillSort, key)}
+          rows={sortedBillRows.map(({ item, installment, amount, card }) => (
             <tr key={item.id} className="hover:bg-slate-50/80">
               <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><PurchaseUsers purchase={item} /></td>
               <td className="px-3 py-3 font-medium text-slate-900">{item.descricao}</td><td className="whitespace-nowrap px-3 py-3"><span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">{installment.numero}/{installment.total}</span></td>
@@ -247,11 +277,20 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
         />
         <h3 className="mb-2 mt-7 text-sm font-semibold text-slate-900">Todas as compras lançadas</h3>
         <DataTable
-          headers={['Cartão', 'Usuário(s)', 'Descrição', 'Início', 'Valor/parcela', 'Ações']}
+          headers={[
+            { label: 'Cartão', sortKey: 'card' },
+            { label: 'Usuário(s)', sortKey: 'users' },
+            { label: 'Descrição', sortKey: 'description' },
+            { label: 'Início', sortKey: 'start' },
+            { label: 'Valor/parcela', sortKey: 'value' },
+            'Ações'
+          ]}
           emptyText="Nenhuma compra registrada no cartão."
           colSpan={6}
-          rows={purchasesForCard.map(item => {
-            const card = data.cartoes.find(entry => entry.id === item.cartaoId);
+          sortBy={purchaseSort.key}
+          sortDirection={purchaseSort.direction}
+          onSort={key => toggleSort(setPurchaseSort, key)}
+          rows={sortedPurchaseRows.map(({ item, card }) => {
             return (
               <tr key={item.id} className="hover:bg-slate-50/80">
                 <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><PurchaseUsers purchase={item} /></td>
@@ -277,4 +316,25 @@ function PurchaseUsers({ purchase }) {
 function blankPurchase(user, month, year) {
   return { cartaoId: '', usuario: user, divididoComLidia: false, descricao: '', valorParcela: '', totalParcelas: '1', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
 }
+
+function toggleSort(setSort, key) {
+  setSort(current => ({
+    key,
+    direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc'
+  }));
+}
+
+function sortRows(rows, sort, getValue) {
+  if (!sort.key) return rows;
+  const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+  return [...rows].sort((first, second) => {
+    const firstValue = getValue(first, sort.key);
+    const secondValue = getValue(second, sort.key);
+    const comparison = typeof firstValue === 'number' && typeof secondValue === 'number'
+      ? firstValue - secondValue
+      : collator.compare(String(firstValue ?? ''), String(secondValue ?? ''));
+    return sort.direction === 'asc' ? comparison : -comparison;
+  });
+}
+
 export default CardsTab;
