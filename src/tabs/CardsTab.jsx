@@ -120,6 +120,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
       .filter(item => item.cartaoId === card.id)
       .reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, userFilter), 0)
   }));
+  const totalCards = Number(cardTotals.reduce((sum, { total }) => sum + total, 0).toFixed(2));
   const purchasesForCard = data.comprasCartao
     .filter(item => getPurchaseShareValue(item, item.valorParcela, userFilter) > 0 && (cardFilter === 'Todos' || item.cartaoId === cardFilter));
   const billRows = purchasesForCard.flatMap(item => {
@@ -213,6 +214,13 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
           <div><h2 className="text-base font-semibold text-slate-900">Fatura do cartão</h2><p className="text-xs text-slate-500">Fatura de {MONTH_FULL_NAMES[month - 1]} de {year} ({userFilter})</p></div>
           <select className={smallInputClass} value={cardFilter} onChange={event => setCardFilter(event.target.value)}><option value="Todos">Todos os cartões</option>{data.cartoes.map(card => <option key={card.id} value={card.id}>{card.nome}</option>)}</select>
         </div>
+        <article className="mb-4 flex items-center justify-between gap-4 rounded-xl bg-indigo-600 px-4 py-3.5 text-white shadow-sm">
+          <div>
+            <p className="text-sm font-semibold">Total dos cartões</p>
+            <p className="mt-0.5 text-xs text-indigo-100">Fatura do mês • {userFilter}</p>
+          </div>
+          <p className="text-xl font-bold">{formatBRL(totalCards)}</p>
+        </article>
         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {cardTotals.map(({ card, total }) => (
             <article key={card.id} className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5">
