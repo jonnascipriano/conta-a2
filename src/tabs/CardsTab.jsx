@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { formatBRL, formatDateBR, generateId, getInstallmentForMonth, MONTH_FULL_NAMES } from '../data';
+import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, MONTH_FULL_NAMES } from '../data';
 import { buttonClass, cardClass, DataTable, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
 
 export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUser, setUserFilter, month, year, notify, askConfirm }) {
@@ -19,7 +19,6 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   const firstInstallment = Math.min(totalInstallments, Math.max(1, Number(purchase.parcelaInicial) || 1));
   const remainingInstallments = totalInstallments - firstInstallment + 1;
   const totalRemaining = (Number(purchase.valorParcela) || 0) * remainingInstallments;
-  const matchesUser = user => userFilter === 'Todos' || user === userFilter;
 
   function addCard(event) {
     event.preventDefault();
@@ -96,6 +95,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
         id: generateId('cc'),
         cartaoId: card.id,
         usuario: purchase.usuario,
+        divididoComLidia: purchase.divididoComLidia,
         descricao: purchase.descricao.trim(),
         valorParcela: value,
         totalParcelas: count,
@@ -117,14 +117,19 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   const cardTotals = data.cartoes.map(card => ({
     card,
     total: data.comprasCartao
-      .filter(item => item.cartaoId === card.id && matchesUser(item.usuario))
-      .reduce((sum, item) => sum + (getInstallmentForMonth(item, year, month)?.valor || 0), 0)
+      .filter(item => item.cartaoId === card.id)
+      .reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, userFilter), 0)
   }));
   const purchasesForCard = data.comprasCartao
-    .filter(item => matchesUser(item.usuario) && (cardFilter === 'Todos' || item.cartaoId === cardFilter));
+    .filter(item => getPurchaseShareValue(item, item.valorParcela, userFilter) > 0 && (cardFilter === 'Todos' || item.cartaoId === cardFilter));
   const billRows = purchasesForCard.flatMap(item => {
     const installment = getInstallmentForMonth(item, year, month);
-    return installment ? [{ item, installment, card: data.cartoes.find(card => card.id === item.cartaoId) }] : [];
+    return installment ? [{
+      item,
+      installment,
+      amount: getPurchaseShareValue(item, installment.valor, userFilter),
+      card: data.cartoes.find(card => card.id === item.cartaoId)
+    }] : [];
   });
 
   return (
@@ -175,15 +180,28 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
             </details>
             <Field label="Descrição"><input className={inputClass} required value={purchase.descricao} onChange={event => setPurchase(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Notebook, Mercado" /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Valor da parcela (R$)"><input className={inputClass} type="number" min="0.01" step="0.01" required value={purchase.valorParcela} onChange={event => setPurchase(current => ({ ...current, valorParcela: event.target.value }))} placeholder="0,00" /></Field>
+              <Field label={purchase.divididoComLidia ? 'Valor total da parcela (R$)' : 'Valor da parcela (R$)'}><input className={inputClass} type="number" min="0.01" step="0.01" required value={purchase.valorParcela} onChange={event => setPurchase(current => ({ ...current, valorParcela: event.target.value }))} placeholder="0,00" /></Field>
               <Field label="Total de parcelas"><input className={inputClass} type="number" min="1" max="60" required value={purchase.totalParcelas} onChange={event => setPurchase(current => ({ ...current, totalParcelas: event.target.value, parcelaInicial: String(Math.min(Number(current.parcelaInicial), Number(event.target.value) || 1)) }))} /></Field>
             </div>
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-indigo-600"
+                checked={purchase.divididoComLidia}
+                onChange={event => setPurchase(current => ({ ...current, divididoComLidia: event.target.checked }))}
+              />
+              <span>
+                <span className="block text-xs font-semibold text-indigo-900">Dividir igualmente com {purchase.usuario === 'Lídia' ? 'Jonnas' : 'Lídia'}</span>
+                <span className="mt-0.5 block text-[11px] leading-relaxed text-indigo-700">Informe o valor integral da parcela; metade será atribuída a cada pessoa, sem alterar o total da fatura.</span>
+              </span>
+            </label>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Parcela inicial"><input className={inputClass} type="number" min="1" max={totalInstallments} required value={purchase.parcelaInicial} onChange={event => setPurchase(current => ({ ...current, parcelaInicial: event.target.value }))} /></Field>
               <Field label="Mês de início"><input className={inputClass} type="month" required value={purchase.mesInicio} onChange={event => setPurchase(current => ({ ...current, mesInicio: event.target.value }))} /></Field>
             </div>
             <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-800">
               Prévia: começa na parcela {firstInstallment}/{totalInstallments} • {remainingInstallments} cobrança(s) de {formatBRL(purchase.valorParcela)} (Restante: {formatBRL(totalRemaining)})
+              {purchase.divididoComLidia && ` • cada pessoa paga ${formatBRL(getPurchaseShareValue(purchase, purchase.valorParcela, purchase.usuario))} por parcela`}
             </div>
             <button type="submit" className={`${buttonClass} w-full bg-indigo-600 text-white hover:bg-indigo-700`}><Plus size={16} /> Adicionar compra</button>
           </form>
@@ -204,29 +222,29 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
           ))}
         </div>
         <DataTable
-          headers={['Cartão', 'Usuário', 'Descrição', 'Parcela', 'Valor', 'Ações']}
+          headers={['Cartão', 'Usuário(s)', 'Descrição', 'Parcela', 'Valor', 'Ações']}
           emptyText="Nenhuma parcela na fatura deste mês."
           colSpan={6}
-          rows={billRows.map(({ item, installment, card }) => (
+          rows={billRows.map(({ item, installment, amount, card }) => (
             <tr key={item.id} className="hover:bg-slate-50/80">
-              <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><UserBadge user={item.usuario} /></td>
+              <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><PurchaseUsers purchase={item} /></td>
               <td className="px-3 py-3 font-medium text-slate-900">{item.descricao}</td><td className="whitespace-nowrap px-3 py-3"><span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">{installment.numero}/{installment.total}</span></td>
-              <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-indigo-600">{formatBRL(installment.valor)}</td><td className="px-3 py-3 text-right"><button type="button" onClick={() => removePurchase(item)} className="rounded px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label={`Excluir compra ${item.descricao}`}><Trash2 size={15} /></button></td>
+              <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-indigo-600">{formatBRL(amount)}</td><td className="px-3 py-3 text-right"><button type="button" onClick={() => removePurchase(item)} className="rounded px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label={`Excluir compra ${item.descricao}`}><Trash2 size={15} /></button></td>
             </tr>
           ))}
         />
         <h3 className="mb-2 mt-7 text-sm font-semibold text-slate-900">Todas as compras lançadas</h3>
         <DataTable
-          headers={['Cartão', 'Usuário', 'Descrição', 'Início', 'Valor/parcela', 'Ações']}
+          headers={['Cartão', 'Usuário(s)', 'Descrição', 'Início', 'Valor/parcela', 'Ações']}
           emptyText="Nenhuma compra registrada no cartão."
           colSpan={6}
           rows={purchasesForCard.map(item => {
             const card = data.cartoes.find(entry => entry.id === item.cartaoId);
             return (
               <tr key={item.id} className="hover:bg-slate-50/80">
-                <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><UserBadge user={item.usuario} /></td>
+                <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><PurchaseUsers purchase={item} /></td>
                 <td className="px-3 py-3 font-medium text-slate-900">{item.descricao}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-slate-600">Início {item.parcelaInicial}/{item.totalParcelas} em {item.mesInicio}</td>
-                <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-800">{formatBRL(item.valorParcela)}</td><td className="px-3 py-3 text-right"><button type="button" onClick={() => removePurchase(item)} className="rounded px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label={`Excluir compra ${item.descricao}`}><Trash2 size={15} /></button></td>
+                <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-800">{formatBRL(getPurchaseShareValue(item, item.valorParcela, userFilter))}</td><td className="px-3 py-3 text-right"><button type="button" onClick={() => removePurchase(item)} className="rounded px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label={`Excluir compra ${item.descricao}`}><Trash2 size={15} /></button></td>
               </tr>
             );
           })}
@@ -236,7 +254,15 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   );
 }
 
+function PurchaseUsers({ purchase }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {getPurchaseParticipants(purchase).map(({ usuario }) => <UserBadge key={usuario} user={usuario} />)}
+    </div>
+  );
+}
+
 function blankPurchase(user, month, year) {
-  return { cartaoId: '', usuario: user, descricao: '', valorParcela: '', totalParcelas: '1', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
+  return { cartaoId: '', usuario: user, divididoComLidia: false, descricao: '', valorParcela: '', totalParcelas: '1', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
 }
 export default CardsTab;

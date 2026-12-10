@@ -123,6 +123,26 @@ export function generateId(prefix) {
   return `${prefix}_${randomId}`;
 }
 
+export function getPurchaseParticipants(purchase) {
+  if (!purchase.divididoComLidia) return [{ usuario: purchase.usuario }];
+  const otherPerson = purchase.usuario === 'Lídia' ? 'Jonnas' : 'Lídia';
+  return [{ usuario: purchase.usuario }, { usuario: otherPerson }];
+}
+
+export function getPurchaseShareValue(purchase, amount, userFilter = 'Todos') {
+  const numericAmount = Number(amount);
+  const totalCents = Number.isFinite(numericAmount) ? Math.round(numericAmount * 100) : 0;
+  if (userFilter === 'Todos') return totalCents / 100;
+
+  const participants = getPurchaseParticipants(purchase);
+  const centsPerPerson = Math.floor(totalCents / participants.length);
+  const remainingCents = totalCents % participants.length;
+  const participantIndex = participants.findIndex(participant => participant.usuario === userFilter);
+  if (participantIndex === -1) return 0;
+
+  return (centsPerPerson + (participantIndex < remainingCents ? 1 : 0)) / 100;
+}
+
 export function getInstallmentForMonth(purchase, year, month) {
   if (!purchase.mesInicio) return null;
   const [startYear, startMonth] = purchase.mesInicio.split('-').map(Number);

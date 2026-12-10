@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArcElement, CategoryScale, Chart as ChartJS, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { Download, Upload } from 'lucide-react';
-import { formatBRL, formatDateBR, getInstallmentForMonth, matchesMonthYear, MONTH_FULL_NAMES, MONTH_NAMES } from '../data';
+import { formatBRL, formatDateBR, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, matchesMonthYear, MONTH_FULL_NAMES, MONTH_NAMES } from '../data';
 import { cardClass, UserBadge } from '../components/finance-shared';
 
 ChartJS.register(ArcElement, CategoryScale, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip);
@@ -116,16 +116,19 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
   const incomeMonth = data.ganhos.filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, month));
   const expenseMonth = data.gastos.filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, month));
   const cardInstallments = data.comprasCartao.flatMap(purchase => {
-    if (!matchesUser(purchase.usuario)) return [];
     const installment = getInstallmentForMonth(purchase, year, month);
-    return installment ? [{ purchase, installment, card: data.cartoes.find(card => card.id === purchase.cartaoId) }] : [];
+    if (!installment) return [];
+    const amount = getPurchaseShareValue(purchase, installment.valor, userFilter);
+    return amount > 0 ? [{ purchase, installment, amount, card: data.cartoes.find(card => card.id === purchase.cartaoId) }] : [];
   });
   const totalIncome = incomeMonth.reduce((sum, item) => sum + Number(item.valor), 0);
   const directExpenses = expenseMonth.reduce((sum, item) => sum + Number(item.valor), 0);
-  const cardTotal = cardInstallments.reduce((sum, item) => sum + item.installment.valor, 0);
+  const cardTotal = cardInstallments.reduce((sum, item) => sum + item.amount, 0);
   const totalExpenses = directExpenses + cardTotal;
   const balance = totalIncome - totalExpenses;
-  const cardUsers = data.comprasCartao.map(purchase => purchase.usuario).filter(user => typeof user === 'string' && user.trim());
+  const cardUsers = data.comprasCartao
+    .flatMap(purchase => getPurchaseParticipants(purchase).map(({ usuario }) => usuario))
+    .filter(user => typeof user === 'string' && user.trim());
   const users = userFilter === 'Todos'
     ? [...new Set([...data.pessoas, ...cardUsers])]
     : [userFilter];
@@ -139,21 +142,20 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
       .filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, selected))
       .reduce((sum, item) => sum + Number(item.valor), 0);
     const card = data.comprasCartao
-      .filter(item => matchesUser(item.usuario))
-      .reduce((sum, item) => sum + (getInstallmentForMonth(item, year, selected)?.valor || 0), 0);
+      .reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, selected)?.valor || 0, userFilter), 0);
     return Number((direct + card).toFixed(2));
   });
 
   const recent = [
-    ...incomeMonth.map(item => ({ type: 'income', date: item.data, user: item.usuario, description: item.descricao, meta: item.categoria, value: Number(item.valor) })),
-    ...expenseMonth.map(item => ({ type: 'expense', date: item.data, user: item.usuario, description: item.descricao, meta: `${item.categoria} • ${item.pagamento}`, value: Number(item.valor) })),
-    ...cardInstallments.map(({ purchase, installment, card }) => ({
+    ...incomeMonth.map(item => ({ type: 'income', date: item.data, users: [item.usuario], description: item.descricao, meta: item.categoria, value: Number(item.valor) })),
+    ...expenseMonth.map(item => ({ type: 'expense', date: item.data, users: [item.usuario], description: item.descricao, meta: `${item.categoria} • ${item.pagamento}`, value: Number(item.valor) })),
+    ...cardInstallments.map(({ purchase, installment, amount, card }) => ({
       type: 'card',
       date: `${year}-${String(month).padStart(2, '0')}-${String(card?.vencimento || 10).padStart(2, '0')}`,
-      user: purchase.usuario,
+      users: getPurchaseParticipants(purchase).map(({ usuario }) => usuario),
       description: purchase.descricao,
       meta: `${card?.nome || 'Cartão'} • Parcela ${installment.numero}/${installment.total}`,
-      value: installment.valor
+      value: amount
     }))
   ].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -173,7 +175,7 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
             {users.map(user => {
               const gains = data.ganhos.filter(item => item.usuario === user && matchesMonthYear(item.data, year, month)).reduce((sum, item) => sum + Number(item.valor), 0);
               const direct = data.gastos.filter(item => item.usuario === user && matchesMonthYear(item.data, year, month)).reduce((sum, item) => sum + Number(item.valor), 0);
-              const card = data.comprasCartao.filter(item => item.usuario === user).reduce((sum, item) => sum + (getInstallmentForMonth(item, year, month)?.valor || 0), 0);
+              const card = data.comprasCartao.reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, user), 0);
               const personBalance = gains - direct - card;
               return (
                 <article key={user} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
@@ -209,7 +211,7 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
               return (
                 <div key={`${item.type}-${item.date}-${item.description}-${index}`} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2"><UserBadge user={item.user} /><p className="truncate text-sm font-medium text-slate-900">{item.description}</p></div>
+                    <div className="flex items-center gap-2">{item.users.map(user => <UserBadge key={user} user={user} />)}<p className="truncate text-sm font-medium text-slate-900">{item.description}</p></div>
                     <p className="mt-0.5 text-xs text-slate-500 opacity-80">{formatDateBR(item.date)} • {item.meta}</p>
                   </div>
                   <span className={`whitespace-nowrap text-sm font-semibold ${color}`}>{isIncome ? '+' : '-'} {formatBRL(item.value)}</span>
