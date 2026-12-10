@@ -1,0 +1,69 @@
+import { CalendarDays, CalendarClock, CreditCard, LayoutDashboard, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { MONTH_FULL_NAMES } from '../data';
+
+export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, activeTab, onTab }) {
+  const tabs = [
+    { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+    { id: 'ganhos', label: 'Ganhos', Icon: TrendingUp },
+    { id: 'gastos', label: 'Gastos', Icon: TrendingDown },
+    { id: 'cartao', label: 'Cartão de Crédito', Icon: CreditCard },
+    { id: 'fixos', label: 'Gastos Fixos', Icon: CalendarClock }
+  ];
+  const years = Array.from({ length: 5 }, (_, index) => year - 2 + index);
+  return (
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm"><Wallet size={20} /></div>
+            <div>
+              <h1 className="text-lg font-bold leading-tight tracking-tight text-slate-900">Conta A2</h1>
+              <p className="text-xs text-slate-500">Sua vida financeira em equilíbrio</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-1" role="group" aria-label="Filtro de usuário">
+              {['Todos', ...people].map(person => (
+                <button
+                  type="button"
+                  key={person}
+                  onClick={() => onUserFilter(person)}
+                  aria-pressed={userFilter === person}
+                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition ${userFilter === person ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                >
+                  {person}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5">
+              <CalendarDays size={16} className="text-slate-500" />
+              <select aria-label="Mês" value={month} onChange={event => onMonth(Number(event.target.value))} className="cursor-pointer bg-transparent text-xs font-medium text-slate-800 focus:outline-none">
+                {MONTH_FULL_NAMES.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+              </select>
+              <span className="text-xs text-slate-400">/</span>
+              <select aria-label="Ano" value={year} onChange={event => onYear(Number(event.target.value))} className="cursor-pointer bg-transparent text-xs font-medium text-slate-800 focus:outline-none">
+                {years.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </div>
+            <button type="button" onClick={onToggleTheme} className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 transition hover:bg-slate-200" aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'} aria-pressed={darkMode}>
+              {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </div>
+        <nav className="-mb-px flex items-center gap-1.5 overflow-x-auto pb-3" aria-label="Navegação principal">
+          {tabs.map(({ id, label, Icon }) => (
+            <button
+              type="button"
+              key={id}
+              onClick={() => onTab(id)}
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition ${activeTab === id ? 'tab-active' : 'tab-inactive'}`}
+            >
+              <Icon size={16} />{label}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
+export default AppHeader;

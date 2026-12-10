@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conta A2 — versão anterior</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    try {
+      if (localStorage.getItem('conta_a2_theme_v1') === 'dark') {
+        document.documentElement.classList.add('dark-mode');
+      }
+    } catch (error) {
+      console.warn('Não foi possível carregar a preferência de tema.', error);
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      color: #475569;
+    }
+    .tab-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">Conta A2</h1>
+            <p class="text-xs text-slate-500">Sua vida financeira em equilíbrio</p>
+          </div>
+        </div>
+
+        <!-- Global Controls: User Filter & Period -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div id="userFilterGroup" class="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-1" role="group" aria-label="Filtro de usuário">
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5">
+            <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
+            <select id="globalMonth" class="bg-transparent text-xs font-medium text-slate-800 focus:outline-none cursor-pointer" aria-label="Mês">
+              <option value="1">Janeiro</option>
+              <option value="2">Fevereiro</option>
+              <option value="3">Março</option>
+              <option value="4">Abril</option>
+              <option value="5">Maio</option>
+              <option value="6">Junho</option>
+              <option value="7">Julho</option>
+              <option value="8">Agosto</option>
+              <option value="9">Setembro</option>
+              <option value="10">Outubro</option>
+              <option value="11">Novembro</option>
+              <option value="12">Dezembro</option>
+            </select>
+            <span class="text-slate-400 text-xs">/</span>
+            <select id="globalYear" class="bg-transparent text-xs font-medium text-slate-800 focus:outline-none cursor-pointer" aria-label="Ano"></select>
+          </div>
+          <button type="button" id="themeToggle" class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition" aria-label="Ativar modo escuro" aria-pressed="false" title="Ativar modo escuro">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-3 -mb-px" aria-label="Navegação principal">
+        <button type="button" data-tab="dashboard" class="nav-tab tab-active inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          Dashboard
+        </button>
+        <button type="button" data-tab="ganhos" class="nav-tab tab-inactive inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          Ganhos
+        </button>
+        <button type="button" data-tab="gastos" class="nav-tab tab-inactive inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
+          <i data-lucide="trending-down" class="w-4 h-4"></i>
+          Gastos
+        </button>
+        <button type="button" data-tab="cartao" class="nav-tab tab-inactive inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
+          <i data-lucide="credit-card" class="w-4 h-4"></i>
+          Cartão de Crédito
+        </button>
+        <button type="button" data-tab="fixos" class="nav-tab tab-inactive inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          Gastos Fixos
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ganhos do Mês</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+            </span>
+          </div>
+          <p id="kpiGanhosMes" class="mt-3 text-2xl font-bold text-emerald-600">R$ 0,00</p>
+          <p id="kpiGanhosSub" class="mt-1 text-xs text-slate-500">0 lançamentos no mês</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gastos do Mês</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
+            </span>
+          </div>
+          <p id="kpiGastosMes" class="mt-3 text-2xl font-bold text-rose-600">R$ 0,00</p>
+          <p id="kpiGastosSub" class="mt-1 text-xs text-slate-500">Diretos + Faturas do cartão</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo do Mês</span>
+            <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <i data-lucide="scale" class="w-5 h-5"></i>
+            </span>
+          </div>
+          <p id="kpiSaldoMes" class="mt-3 text-2xl font-bold text-slate-900">R$ 0,00</p>
+          <p id="kpiSaldoSub" class="mt-1 text-xs text-slate-500">Ganhos menos gastos</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Fatura Cartões (Mês)</span>
+            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="credit-card" class="w-5 h-5"></i>
+            </span>
+          </div>
+          <p id="kpiCartaoMes" class="mt-3 text-2xl font-bold text-indigo-600">R$ 0,00</p>
+          <p id="kpiCartaoSub" class="mt-1 text-xs text-slate-500">Parcelas ativas no mês</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Pie Chart: Gastos Mensal -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Gastos Mensais por Categoria</h2>
+              <p id="pieChartSubtitle" class="text-xs text-slate-500">Distribuição do mês selecionado</p>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="monthlyPieChart"></canvas>
+            <div id="pieEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+              <i data-lucide="pie-chart" class="w-8 h-8 mb-2 opacity-60"></i>
+              Sem gastos registrados neste mês
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Chart: Gastos Anual -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Gastos Anuais (Jan – Dez)</h2>
+              <p id="lineChartSubtitle" class="text-xs text-slate-500">Evolução mensal de gastos no ano</p>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="annualLineChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Breakdown & Recent Activity -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Resumo por Usuário -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-semibold text-slate-900 mb-4">Resumo por Pessoa (Mês)</h2>
+          <div id="userBreakdownContainer" class="space-y-4"></div>
+        </div>
+
+        <!-- Últimas Movimentações -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-slate-900">Movimentações do Mês</h2>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnResetDemo" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition">
+                Restaurar exemplo
+              </button>
+              <button type="button" id="btnClearAll" class="text-xs font-medium text-rose-600 hover:text-rose-700 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition">
+                Limpar dados
+              </button>
+            </div>
+          </div>
+          <div id="recentMovementsContainer" class="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: GANHOS ==================== -->
+    <section id="tab-ganhos" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Ganhos -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="ganhoFormTitle" class="text-base font-semibold text-slate-900">Novo Ganho</h2>
+            <button type="button" id="btnCancelGanhoEdit" class="hidden text-xs text-slate-500 hover:text-slate-800">Cancelar edição</button>
+          </div>
+          <form id="formGanho" class="space-y-3.5">
+            <input type="hidden" id="ganhoEditId" value="" />
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Usuário</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="ganhoUsuario" value="Jonnas" class="peer sr-only" checked />
+                  <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Jonnas</div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="ganhoUsuario" value="Lídia" class="peer sr-only" />
+                  <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Lídia</div>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="ganhoValor" class="block text-xs font-medium text-slate-700 mb-1">Valor (R$)</label>
+                <input type="number" id="ganhoValor" step="0.01" min="0.01" required placeholder="0,00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="ganhoData" class="block text-xs font-medium text-slate-700 mb-1">Data</label>
+                <input type="date" id="ganhoData" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="ganhoDescricao" class="block text-xs font-medium text-slate-700 mb-1">Descrição</label>
+              <input type="text" id="ganhoDescricao" required placeholder="Ex: Salário mensal, Projeto freelance" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div>
+              <label for="ganhoCategoria" class="block text-xs font-medium text-slate-700 mb-1">Categoria</label>
+              <select id="ganhoCategoria" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Salário">Salário</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Investimentos">Investimentos</option>
+                <option value="Presente">Presente</option>
+                <option value="Reembolso">Reembolso</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="ganhoObservacoes" class="block text-xs font-medium text-slate-700 mb-1">Observações</label>
+              <textarea id="ganhoObservacoes" rows="2" placeholder="Detalhes opcionais..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <button type="submit" id="btnSubmitGanho" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Salvar Ganho
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista de Ganhos -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Histórico de Ganhos</h2>
+              <p id="ganhosTotalResumo" class="text-xs text-slate-500">Total filtrado: R$ 0,00</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="ganhoSearch" placeholder="Buscar descrição..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select id="ganhoFilterCat" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Todas">Todas categorias</option>
+                <option value="Salário">Salário</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Investimentos">Investimentos</option>
+                <option value="Presente">Presente</option>
+                <option value="Reembolso">Reembolso</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="py-2.5 px-3">Data</th>
+                  <th class="py-2.5 px-3">Usuário</th>
+                  <th class="py-2.5 px-3">Descrição</th>
+                  <th class="py-2.5 px-3">Categoria</th>
+                  <th class="py-2.5 px-3 text-right">Valor</th>
+                  <th class="py-2.5 px-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="ganhosTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: GASTOS ==================== -->
+    <section id="tab-gastos" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Gastos -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="gastoFormTitle" class="text-base font-semibold text-slate-900">Novo Gasto</h2>
+            <button type="button" id="btnCancelGastoEdit" class="hidden text-xs text-slate-500 hover:text-slate-800">Cancelar edição</button>
+          </div>
+          <form id="formGasto" class="space-y-3.5">
+            <input type="hidden" id="gastoEditId" value="" />
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Usuário</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="gastoUsuario" value="Jonnas" class="peer sr-only" checked />
+                  <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">Jonnas</div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="gastoUsuario" value="Lídia" class="peer sr-only" />
+                  <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">Lídia</div>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="gastoValor" class="block text-xs font-medium text-slate-700 mb-1">Valor (R$)</label>
+                <input type="number" id="gastoValor" step="0.01" min="0.01" required placeholder="0,00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label for="gastoData" class="block text-xs font-medium text-slate-700 mb-1">Data</label>
+                <input type="date" id="gastoData" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="gastoDescricao" class="block text-xs font-medium text-slate-700 mb-1">Descrição</label>
+              <input type="text" id="gastoDescricao" required placeholder="Ex: Supermercado, Energia, Farmácia" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="gastoCategoria" class="block text-xs font-medium text-slate-700 mb-1">Categoria</label>
+                <select id="gastoCategoria" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                  <option value="Alimentação">Alimentação</option>
+                  <option value="Moradia">Moradia</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Saúde">Saúde</option>
+                  <option value="Lazer">Lazer</option>
+                  <option value="Educação">Educação</option>
+                  <option value="Compras">Compras</option>
+                  <option value="Contas">Contas</option>
+                  <option value="Empréstimos">Empréstimos</option>
+                  <option value="Outros">Outros</option>
+                </select>
+              </div>
+              <div>
+                <label for="gastoPagamento" class="block text-xs font-medium text-slate-700 mb-1">Tipo de Pagamento</label>
+                <select id="gastoPagamento" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                  <option value="Pix">Pix</option>
+                  <option value="Débito">Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Transferência">Transferência</option>
+                  <option value="Boleto">Boleto</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="gastoObservacoes" class="block text-xs font-medium text-slate-700 mb-1">Observações</label>
+              <textarea id="gastoObservacoes" rows="2" placeholder="Detalhes opcionais..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+            </div>
+
+            <button type="submit" id="btnSubmitGasto" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Salvar Gasto
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista de Gastos -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Histórico de Gastos</h2>
+              <p id="gastosTotalResumo" class="text-xs text-slate-500">Total filtrado: R$ 0,00</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="gastoSearch" placeholder="Buscar descrição..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <select id="gastoFilterCat" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="Todas">Todas categorias</option>
+                <option value="Alimentação">Alimentação</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Lazer">Lazer</option>
+                <option value="Educação">Educação</option>
+                <option value="Compras">Compras</option>
+                <option value="Contas">Contas</option>
+                <option value="Empréstimos">Empréstimos</option>
+                <option value="Outros">Outros</option>
+              </select>
+              <select id="gastoFilterPay" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="Todos">Todos pagamentos</option>
+                <option value="Pix">Pix</option>
+                <option value="Débito">Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Transferência">Transferência</option>
+                <option value="Boleto">Boleto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="py-2.5 px-3">Data</th>
+                  <th class="py-2.5 px-3">Usuário</th>
+                  <th class="py-2.5 px-3">Descrição</th>
+                  <th class="py-2.5 px-3">Categoria</th>
+                  <th class="py-2.5 px-3">Pagamento</th>
+                  <th class="py-2.5 px-3 text-right">Valor</th>
+                  <th class="py-2.5 px-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="gastosTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: CARTÃO DE CRÉDITO ==================== -->
+    <section id="tab-cartao" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Coluna Esquerda: Cadastrar Cartão + Lançar Compra no Cartão -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Cadastrar Cartão -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                </span>
+                <h2 class="text-base font-semibold text-slate-900">Cadastrar Cartão</h2>
+              </div>
+            </div>
+            <form id="formNovoCartao" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-6">
+                <label for="cartaoNome" class="block text-xs font-medium text-slate-700 mb-1">Nome do Cartão</label>
+                <input type="text" id="cartaoNome" required placeholder="Ex: Nubank, Itaú" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="cartaoVencimento" class="block text-xs font-medium text-slate-700 mb-1">Dia Venc.</label>
+                <input type="number" id="cartaoVencimento" min="1" max="31" required placeholder="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                  Cadastrar
+                </button>
+              </div>
+            </form>
+
+            <!-- Cartões Cadastrados -->
+            <div id="cardsListContainer" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Área para o cartão em si (Lançar compra parcelada) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                <i data-lucide="credit-card" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Lançar no Cartão</h2>
+                <p class="text-xs text-slate-500">Registre compras à vista ou parceladas</p>
+              </div>
+            </div>
+
+            <form id="formCompraCartao" class="space-y-3.5">
+              <div>
+                <label for="compraCartaoId" class="block text-xs font-medium text-slate-700 mb-1">Cartão</label>
+                <select id="compraCartaoId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Quem usou</label>
+                <div id="compraUsuarioOptions" class="grid grid-cols-2 gap-2"></div>
+                <button type="button" id="btnShowAddCardUser" class="mt-2 text-xs font-medium text-indigo-600 hover:text-indigo-700">+ Adicionar pessoa</button>
+                <div id="addCardUserForm" class="hidden mt-2 flex gap-2">
+                  <input type="text" id="newCardUserName" maxlength="40" placeholder="Nome da pessoa" class="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="button" id="btnSaveCardUser" class="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">Adicionar</button>
+                </div>
+                <details class="mt-2">
+                  <summary class="cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900">Excluir pessoa da lista</summary>
+                  <div id="cardUserManageList" class="mt-2 space-y-2"></div>
+                </details>
+              </div>
+
+              <div>
+                <label for="compraDescricao" class="block text-xs font-medium text-slate-700 mb-1">Descrição</label>
+                <input type="text" id="compraDescricao" required placeholder="Ex: Geladeira, Mercado Livre, Tênis" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label for="compraValorParcela" class="block text-xs font-medium text-slate-700 mb-1">Valor da Parcela</label>
+                  <input type="number" id="compraValorParcela" step="0.01" min="0.01" required placeholder="150,00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="compraTotalParcelas" class="block text-xs font-medium text-slate-700 mb-1">Quantas Parcelas</label>
+                  <input type="number" id="compraTotalParcelas" min="1" max="60" value="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="compraParcelaInicial" class="block text-xs font-medium text-slate-700 mb-1">Começar por qual</label>
+                  <input type="number" id="compraParcelaInicial" min="1" max="60" value="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+
+              <div>
+                <label for="compraMesInicio" class="block text-xs font-medium text-slate-700 mb-1">Mês/Ano da parcela inicial</label>
+                <input type="month" id="compraMesInicio" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div id="compraPreviewBox" class="rounded-xl bg-indigo-50 border border-indigo-100 px-3.5 py-2.5 text-xs text-indigo-800">
+                Prévia: 1x de R$ 0,00 (Total restante: R$ 0,00)
+              </div>
+
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Adicionar ao Cartão
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Fatura do Mês + Compras Lançadas -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Fatura do Mês Selecionado</h2>
+                <p id="faturaSubtitle" class="text-xs text-slate-500">Parcelas com cobrança no mês</p>
+              </div>
+              <select id="cartaoFilterSelect" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Todos">Todos os cartões</option>
+              </select>
+            </div>
+
+            <div id="faturaSummaryCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <th class="py-2.5 px-3">Cartão</th>
+                    <th class="py-2.5 px-3">Quem usou</th>
+                    <th class="py-2.5 px-3">Descrição</th>
+                    <th class="py-2.5 px-3">Parcela</th>
+                    <th class="py-2.5 px-3 text-right">Valor</th>
+                    <th class="py-2.5 px-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="faturaTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Todas as compras cadastradas no cartão -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="text-base font-semibold text-slate-900 mb-3">Todas as Compras no Cartão</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <th class="py-2.5 px-3">Cartão</th>
+                    <th class="py-2.5 px-3">Quem usou</th>
+                    <th class="py-2.5 px-3">Descrição</th>
+                    <th class="py-2.5 px-3">Parcelamento</th>
+                    <th class="py-2.5 px-3 text-right">Parcela</th>
+                    <th class="py-2.5 px-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="todasComprasCartaoBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: GASTOS FIXOS ==================== -->
+    <section id="tab-fixos" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+          <div class="mb-4">
+            <h2 class="text-base font-semibold text-slate-900">Novo Gasto Fixo</h2>
+            <p class="mt-1 text-xs text-slate-500">Acompanhe vencimentos que se repetem todo mês.</p>
+          </div>
+          <form id="formGastoFixo" class="space-y-3.5">
+            <div>
+              <label for="fixoDescricao" class="block text-xs font-medium text-slate-700 mb-1">Descrição</label>
+              <input type="text" id="fixoDescricao" required maxlength="80" placeholder="Ex: Aluguel, Água, Empréstimo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="fixoValor" class="block text-xs font-medium text-slate-700 mb-1">Valor mensal (R$)</label>
+                <input type="number" id="fixoValor" min="0.01" step="0.01" required placeholder="0,00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="fixoDiaVencimento" class="block text-xs font-medium text-slate-700 mb-1">Dia do vencimento</label>
+                <input type="number" id="fixoDiaVencimento" min="1" max="31" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <p class="mt-1 text-[11px] text-slate-500">Em meses curtos, vence no último dia do mês.</p>
+              </div>
+            </div>
+            <div>
+              <label for="fixoUsuario" class="block text-xs font-medium text-slate-700 mb-1">Responsável</label>
+              <select id="fixoUsuario" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Jonnas">Jonnas</option>
+                <option value="Lídia">Lídia</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="fixoCategoria" class="block text-xs font-medium text-slate-700 mb-1">Categoria</label>
+                <select id="fixoCategoria" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Moradia">Moradia</option>
+                  <option value="Contas">Contas</option>
+                  <option value="Empréstimos">Empréstimos</option>
+                  <option value="Alimentação">Alimentação</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Saúde">Saúde</option>
+                  <option value="Educação">Educação</option>
+                  <option value="Outros">Outros</option>
+                </select>
+              </div>
+              <div>
+                <label for="fixoPagamento" class="block text-xs font-medium text-slate-700 mb-1">Pagamento</label>
+                <select id="fixoPagamento" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Pix">Pix</option>
+                  <option value="Débito">Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Transferência">Transferência</option>
+                  <option value="Boleto">Boleto</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Cadastrar gasto fixo
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="mb-4 space-y-4">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Próximos vencimentos</h2>
+              <p class="text-xs text-slate-500">Marcar como pago lança o gasto em Gastos com a data de hoje.</p>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="gastoFixoStatusFilter" class="mb-1 block text-xs font-medium text-slate-700">Status de pagamento</label>
+                <select id="gastoFixoStatusFilter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="all">Todos os status</option>
+                  <option value="pending">Pendente</option>
+                  <option value="paid">Pago neste mês</option>
+                </select>
+              </div>
+              <div>
+                <label for="gastoFixoPaymentFilter" class="mb-1 block text-xs font-medium text-slate-700">Tipo de pagamento</label>
+                <select id="gastoFixoPaymentFilter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="all">Todos os tipos</option>
+                  <option value="Pix">Pix</option>
+                  <option value="Débito">Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Transferência">Transferência</option>
+                  <option value="Boleto">Boleto</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="gastosFixosList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- In-page Confirmation Modal (no alert/confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Confirmar ação</h3>
+      <p id="confirmModalMessage" class="mt-2 text-sm text-slate-600"></p>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button type="button" id="confirmModalCancel" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+        <button type="button" id="confirmModalOk" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Salvo com sucesso!</span>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'conta_a2_financas_v1';
+    const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const MONTH_FULL_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+    const DEFAULT_STATE = {
+      pessoas: ['Jonnas', 'Lídia'],
+      gastosFixos: [],
+      ganhos: [
+        { id: 'g1', usuario: 'Jonnas', valor: 4800, data: '2026-12-05', descricao: 'Salário Dezembro', categoria: 'Salário', observacoes: 'Depósito mensal' },
+        { id: 'g2', usuario: 'Lídia', valor: 4200, data: '2026-12-05', descricao: 'Salário Dezembro', categoria: 'Salário', observacoes: 'Conta principal' },
+        { id: 'g3', usuario: 'Jonnas', valor: 950, data: '2026-12-08', descricao: 'Consultoria Web', categoria: 'Freelance', observacoes: 'Projeto landing page' },
+        { id: 'g4', usuario: 'Lídia', valor: 450, data: '2026-11-18', descricao: 'Dividendos FIIs', categoria: 'Investimentos', observacoes: 'Rendimento mensal' },
+        { id: 'g5', usuario: 'Jonnas', valor: 4800, data: '2026-11-05', descricao: 'Salário Novembro', categoria: 'Salário', observacoes: '' },
+        { id: 'g6', usuario: 'Lídia', valor: 4200, data: '2026-11-05', descricao: 'Salário Novembro', categoria: 'Salário', observacoes: '' }
+      ],
+      gastos: [
+        { id: 'd1', usuario: 'Jonnas', valor: 1450, data: '2026-12-02', descricao: 'Aluguel e Condomínio', categoria: 'Moradia', pagamento: 'Pix', observacoes: 'Vencimento dia 05' },
+        { id: 'd2', usuario: 'Lídia', valor: 680.50, data: '2026-12-04', descricao: 'Supermercado do Mês', categoria: 'Alimentação', pagamento: 'Débito', observacoes: 'Compras gerais' },
+        { id: 'd3', usuario: 'Jonnas', valor: 230, data: '2026-12-06', descricao: 'Energia Elétrica', categoria: 'Contas', pagamento: 'Pix', observacoes: '' },
+        { id: 'd4', usuario: 'Lídia', valor: 185, data: '2026-12-07', descricao: 'Combustível', categoria: 'Transporte', pagamento: 'Débito', observacoes: 'Posto Centro' },
+        { id: 'd5', usuario: 'Lídia', valor: 190, data: '2026-12-09', descricao: 'Farmácia', categoria: 'Saúde', pagamento: 'Pix', observacoes: 'Vitaminas e remédios' },
+        { id: 'd6', usuario: 'Jonnas', valor: 310, data: '2026-12-09', descricao: 'Jantar e Cinema', categoria: 'Lazer', pagamento: 'Pix', observacoes: 'Fim de semana' },
+        { id: 'd7', usuario: 'Jonnas', valor: 2400, data: '2026-01-15', descricao: 'Despesas Janeiro', categoria: 'Moradia', pagamento: 'Pix', observacoes: '' },
+        { id: 'd8', usuario: 'Lídia', valor: 2150, data: '2026-02-15', descricao: 'Despesas Fevereiro', categoria: 'Alimentação', pagamento: 'Débito', observacoes: '' },
+        { id: 'd9', usuario: 'Jonnas', valor: 2680, data: '2026-03-15', descricao: 'Despesas Março', categoria: 'Moradia', pagamento: 'Pix', observacoes: '' },
+        { id: 'd10', usuario: 'Lídia', valor: 2390, data: '2026-04-15', descricao: 'Despesas Abril', categoria: 'Transporte', pagamento: 'Pix', observacoes: '' },
+        { id: 'd11', usuario: 'Jonnas', valor: 2950, data: '2026-05-15', descricao: 'Despesas Maio', categoria: 'Compras', pagamento: 'Boleto', observacoes: '' },
+        { id: 'd12', usuario: 'Lídia', valor: 2510, data: '2026-06-15', descricao: 'Despesas Junho', categoria: 'Alimentação', pagamento: 'Débito', observacoes: '' },
+        { id: 'd13', usuario: 'Jonnas', valor: 3120, data: '2026-07-15', descricao: 'Viagem Férias', categoria: 'Lazer', pagamento: 'Pix', observacoes: '' },
+        { id: 'd14', usuario: 'Lídia', valor: 2440, data: '2026-08-15', descricao: 'Despesas Agosto', categoria: 'Moradia', pagamento: 'Pix', observacoes: '' },
+        { id: 'd15', usuario: 'Jonnas', valor: 2600, data: '2026-09-15', descricao: 'Despesas Setembro', categoria: 'Contas', pagamento: 'Boleto', observacoes: '' },
+        { id: 'd16', usuario: 'Lídia', valor: 2790, data: '2026-10-15', descricao: 'Despesas Outubro', categoria: 'Saúde', pagamento: 'Pix', observacoes: '' },
+        { id: 'd17', usuario: 'Jonnas', valor: 2880, data: '2026-11-15', descricao: 'Despesas Novembro', categoria: 'Moradia', pagamento: 'Pix', observacoes: '' }
+      ],
+      cartoes: [
+        { id: 'c1', nome: 'Nubank', vencimento: 10 },
+        { id: 'c2', nome: 'Itaú Click', vencimento: 18 }
+      ],
+      comprasCartao: [
+        { id: 'cc1', cartaoId: 'c1', usuario: 'Lídia', descricao: 'Geladeira Frost Free', valorParcela: 320.00, totalParcelas: 10, parcelaInicial: 3, mesInicio: '2026-12' },
+        { id: 'cc2', cartaoId: 'c1', usuario: 'Jonnas', descricao: 'Assinatura Internet / Streaming', valorParcela: 119.90, totalParcelas: 1, parcelaInicial: 1, mesInicio: '2026-12' },
+        { id: 'cc3', cartaoId: 'c2', usuario: 'Jonnas', descricao: 'Notebook Trabalho', valorParcela: 450.00, totalParcelas: 6, parcelaInicial: 2, mesInicio: '2026-11' }
+      ]
+    };
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let userFilter = 'Todos';
+    let defaultFormUser = 'Jonnas';
+    const TODAY = new Date();
+    let selectedMonth = TODAY.getMonth() + 1;
+    let selectedYear = TODAY.getFullYear();
+    let pieChartInstance = null;
+    let lineChartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.ganhos) && Array.isArray(parsed.gastos) && Array.isArray(parsed.cartoes) && Array.isArray(parsed.comprasCartao)) {
+            parsed.gastosFixos = Array.isArray(parsed.gastosFixos) ? parsed.gastosFixos : [];
+            parsed.gastosFixos.forEach(gastoFixo => {
+              if (!Array.isArray(gastoFixo.pagamentos)) gastoFixo.pagamentos = [];
+            });
+            const hasSavedPeople = Array.isArray(parsed.pessoas);
+            const pessoasSalvas = hasSavedPeople ? parsed.pessoas.filter(pessoa => typeof pessoa === 'string') : [];
+            parsed.pessoas = [...new Set([
+              'Jonnas',
+              'Lídia',
+              ...pessoasSalvas,
+              ...(hasSavedPeople ? [] : parsed.comprasCartao.map(compra => compra.usuario).filter(usuario => typeof usuario === 'string'))
+            ])];
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==================== HELPERS ====================
+    function formatBRL(val) {
+      const num = Number(val) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(iso) {
+      if (!iso) return '-';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function generateId(prefix) {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function setDarkMode(enabled, persist = true) {
+      document.documentElement.classList.toggle('dark-mode', enabled);
+      const button = document.getElementById('themeToggle');
+      if (button) {
+        const label = enabled ? 'Ativar modo claro' : 'Ativar modo escuro';
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', label);
+        button.setAttribute('aria-pressed', String(enabled));
+        button.innerHTML = `<i data-lucide="${enabled ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      }
+      if (persist) {
+        try {
+          localStorage.setItem('conta_a2_theme_v1', enabled ? 'dark' : 'light');
+        } catch (error) {
+          console.warn('Não foi possível salvar a preferência de tema.', error);
+        }
+      }
+    }
+
+    function initThemeToggle() {
+      const button = document.getElementById('themeToggle');
+      const isDark = document.documentElement.classList.contains('dark-mode');
+      setDarkMode(isDark, false);
+      button.addEventListener('click', () => {
+        setDarkMode(!document.documentElement.classList.contains('dark-mode'));
+        renderCharts();
+      });
+    }
+
+    function getTodayISO() {
+      const localDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+      return localDate.toISOString().slice(0, 10);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      modal.classList.remove('hidden');
+
+      const okBtn = document.getElementById('confirmModalOk');
+      const cancelBtn = document.getElementById('confirmModalCancel');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function getInstallmentForMonth(compra, year, month) {
+      if (!compra.mesInicio) return null;
+      const [startY, startM] = compra.mesInicio.split('-').map(Number);
+      const diffMonths = (year - startY) * 12 + (month - startM);
+      if (diffMonths < 0) return null;
+      const currentInstallment = compra.parcelaInicial + diffMonths;
+      if (currentInstallment > compra.totalParcelas) return null;
+      return {
+        numero: currentInstallment,
+        total: compra.totalParcelas,
+        valor: Number(compra.valorParcela) || 0
+      };
+    }
+
+    function getUserBadge(usuario) {
+      if (usuario === 'Jonnas') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800">${escapeHTML(usuario)}</span>`;
+      }
+      if (usuario === 'Lídia') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">${escapeHTML(usuario)}</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">${escapeHTML(usuario)}</span>`;
+    }
+
+    function matchesUser(usuario) {
+      return userFilter === 'Todos' || usuario === userFilter;
+    }
+
+    function matchesMonthYear(isoDate, year, month) {
+      if (!isoDate) return false;
+      const [y, m] = isoDate.split('-').map(Number);
+      return y === year && m === month;
+    }
+
+    function getFixedExpenseOccurrence(fixo) {
+      const todayISO = getTodayISO();
+      const [todayYear, todayMonth, todayDay] = todayISO.split('-').map(Number);
+      const currentMonthKey = `${todayYear}-${String(todayMonth).padStart(2, '0')}`;
+      const pagamentos = Array.isArray(fixo.pagamentos) ? fixo.pagamentos : [];
+      const paidThisMonth = pagamentos.some(pagamento => pagamento.mes === currentMonthKey);
+
+      let dueYear = todayYear;
+      let dueMonth = todayMonth;
+      const monthIsPaid = monthKey => pagamentos.some(pagamento => pagamento.mes === monthKey);
+      while (monthIsPaid(`${dueYear}-${String(dueMonth).padStart(2, '0')}`)) {
+        dueMonth += 1;
+        if (dueMonth > 12) {
+          dueMonth = 1;
+          dueYear += 1;
+        }
+      }
+
+      const dueDay = Math.min(Number(fixo.diaVencimento), new Date(dueYear, dueMonth, 0).getDate());
+      const dueDate = `${dueYear}-${String(dueMonth).padStart(2, '0')}-${String(dueDay).padStart(2, '0')}`;
+      const [dueY, dueM, dueD] = dueDate.split('-').map(Number);
+      const [todayY, todayM, todayD] = todayISO.split('-').map(Number);
+      const daysUntil = Math.round((Date.UTC(dueY, dueM - 1, dueD) - Date.UTC(todayY, todayM - 1, todayD)) / 86400000);
+
+      return {
+        monthKey: `${dueYear}-${String(dueMonth).padStart(2, '0')}`,
+        dueDate,
+        daysUntil,
+        paidThisMonth
+      };
+    }
+
+    // ==================== NAVIGATION & GLOBAL FILTERS ====================
+    function initGlobalControls() {
+      const yearSelect = document.getElementById('globalYear');
+      const years = Array.from({ length: 5 }, (_, index) => selectedYear - 2 + index);
+      yearSelect.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      yearSelect.value = String(selectedYear);
+      document.getElementById('globalMonth').value = String(selectedMonth);
+
+      const todayIso = getTodayISO();
+      document.getElementById('ganhoData').value = todayIso;
+      document.getElementById('gastoData').value = todayIso;
+      document.getElementById('compraMesInicio').value = todayIso.slice(0, 7);
+
+      document.getElementById('globalMonth').addEventListener('change', (e) => {
+        selectedMonth = Number(e.target.value);
+        renderAll();
+      });
+
+      yearSelect.addEventListener('change', (e) => {
+        selectedYear = Number(e.target.value);
+        renderAll();
+      });
+
+      renderUserFilters();
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.nav-tab').forEach(b => {
+            if (b.dataset.tab === activeTab) {
+              b.classList.add('tab-active');
+              b.classList.remove('tab-inactive');
+            } else {
+              b.classList.remove('tab-active');
+              b.classList.add('tab-inactive');
+            }
+          });
+          document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.toggle('hidden', panel.id !== `tab-${activeTab}`);
+          });
+          if (activeTab === 'dashboard') {
+            renderCharts();
+          }
+        });
+      });
+    }
+
+    function renderUserFilters() {
+      const container = document.getElementById('userFilterGroup');
+      const filters = ['Todos', ...state.pessoas];
+      container.innerHTML = filters.map(pessoa => {
+        const activeClass = pessoa === userFilter
+          ? 'bg-white text-slate-900 shadow-sm'
+          : 'text-slate-600 hover:text-slate-900';
+        return `<button type="button" data-user-filter="${escapeHTML(pessoa)}" class="user-filter-btn px-3 py-1.5 text-xs font-medium rounded-md transition ${activeClass}">${escapeHTML(pessoa)}</button>`;
+      }).join('');
+      container.querySelectorAll('.user-filter-btn').forEach(button => {
+        button.addEventListener('click', () => {
+          userFilter = button.dataset.userFilter;
+          if (userFilter !== 'Todos') defaultFormUser = userFilter;
+          applyFormUserDefault();
+          renderAll();
+        });
+      });
+    }
+
+    function applyFormUserDefault() {
+      const selectRadioUser = (name, editId) => {
+        if (document.getElementById(editId).value) return;
+        const radio = Array.from(document.querySelectorAll(`input[name="${name}"]`))
+          .find(input => input.value === defaultFormUser);
+        if (radio) radio.checked = true;
+      };
+
+      selectRadioUser('ganhoUsuario', 'ganhoEditId');
+      selectRadioUser('gastoUsuario', 'gastoEditId');
+
+      const fixedExpenseUser = document.getElementById('fixoUsuario');
+      if (Array.from(fixedExpenseUser.options).some(option => option.value === defaultFormUser)) {
+        fixedExpenseUser.value = defaultFormUser;
+      }
+
+      if (state.pessoas.includes(defaultFormUser)) {
+        renderCardUserOptions(defaultFormUser);
+      }
+    }
+
+    // ==================== DASHBOARD RENDER ====================
+    function renderDashboard() {
+      const ganhosMes = state.ganhos.filter(g => matchesUser(g.usuario) && matchesMonthYear(g.data, selectedYear, selectedMonth));
+      const gastosDiretosMes = state.gastos.filter(g => matchesUser(g.usuario) && matchesMonthYear(g.data, selectedYear, selectedMonth));
+
+      const parcelasCartaoMes = [];
+      state.comprasCartao.forEach(c => {
+        if (!matchesUser(c.usuario)) return;
+        const inst = getInstallmentForMonth(c, selectedYear, selectedMonth);
+        if (inst) {
+          parcelasCartaoMes.push({ compra: c, inst });
+        }
+      });
+
+      const totalGanhos = ganhosMes.reduce((acc, g) => acc + Number(g.valor), 0);
+      const totalGastosDiretos = gastosDiretosMes.reduce((acc, g) => acc + Number(g.valor), 0);
+      const totalCartao = parcelasCartaoMes.reduce((acc, item) => acc + item.inst.valor, 0);
+      const totalGastos = totalGastosDiretos + totalCartao;
+      const saldo = totalGanhos - totalGastos;
+
+      document.getElementById('kpiGanhosMes').textContent = formatBRL(totalGanhos);
+      document.getElementById('kpiGanhosSub').textContent = `${ganhosMes.length} lançamento(s) em ${MONTH_NAMES[selectedMonth - 1]}/${selectedYear}`;
+
+      document.getElementById('kpiGastosMes').textContent = formatBRL(totalGastos);
+      document.getElementById('kpiGastosSub').textContent = `${formatBRL(totalGastosDiretos)} diretos + ${formatBRL(totalCartao)} cartão`;
+
+      const saldoEl = document.getElementById('kpiSaldoMes');
+      saldoEl.textContent = formatBRL(saldo);
+      saldoEl.className = `mt-3 text-2xl font-bold ${saldo >= 0 ? 'text-blue-700' : 'text-rose-600'}`;
+
+      document.getElementById('kpiCartaoMes').textContent = formatBRL(totalCartao);
+      document.getElementById('kpiCartaoSub').textContent = `${parcelasCartaoMes.length} parcela(s) na fatura`;
+
+      renderUserBreakdown();
+      renderRecentMovements(ganhosMes, gastosDiretosMes, parcelasCartaoMes);
+      renderCharts();
+    }
+
+    function renderUserBreakdown() {
+      const container = document.getElementById('userBreakdownContainer');
+      const users = userFilter === 'Todos' ? state.pessoas : [userFilter];
+
+      container.innerHTML = users.map(u => {
+        const ganhos = state.ganhos
+          .filter(g => g.usuario === u && matchesMonthYear(g.data, selectedYear, selectedMonth))
+          .reduce((s, g) => s + Number(g.valor), 0);
+
+        const gastosDir = state.gastos
+          .filter(g => g.usuario === u && matchesMonthYear(g.data, selectedYear, selectedMonth))
+          .reduce((s, g) => s + Number(g.valor), 0);
+
+        const gastosCard = state.comprasCartao
+          .filter(c => c.usuario === u)
+          .reduce((s, c) => {
+            const inst = getInstallmentForMonth(c, selectedYear, selectedMonth);
+            return s + (inst ? inst.valor : 0);
+          }, 0);
+
+        const totalGasto = gastosDir + gastosCard;
+        const saldo = ganhos - totalGasto;
+
+        return `
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                ${getUserBadge(u)}
+                <span class="text-xs text-slate-500">${MONTH_FULL_NAMES[selectedMonth - 1]} ${selectedYear}</span>
+              </div>
+              <span class="text-xs font-semibold ${saldo >= 0 ? 'text-blue-700' : 'text-rose-600'}">Saldo: ${formatBRL(saldo)}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div>
+                <span class="text-slate-500 block">Ganhos</span>
+                <span class="font-semibold text-emerald-600">${formatBRL(ganhos)}</span>
+              </div>
+              <div>
+                <span class="text-slate-500 block">Gastos Diretos</span>
+                <span class="font-semibold text-rose-600">${formatBRL(gastosDir)}</span>
+              </div>
+              <div>
+                <span class="text-slate-500 block">Cartão</span>
+                <span class="font-semibold text-indigo-600">${formatBRL(gastosCard)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecentMovements(ganhosMes, gastosDiretosMes, parcelasCartaoMes) {
+      const container = document.getElementById('recentMovementsContainer');
+      const items = [
+        ...ganhosMes.map(g => ({
+          type: 'ganho',
+          date: g.data,
+          usuario: g.usuario,
+          desc: g.descricao,
+          meta: g.categoria,
+          valor: Number(g.valor)
+        })),
+        ...gastosDiretosMes.map(g => ({
+          type: 'gasto',
+          date: g.data,
+          usuario: g.usuario,
+          desc: g.descricao,
+          meta: `${g.categoria} • ${g.pagamento}`,
+          valor: Number(g.valor)
+        })),
+        ...parcelasCartaoMes.map(({ compra, inst }) => {
+          const card = state.cartoes.find(c => c.id === compra.cartaoId);
+          return {
+            type: 'cartao',
+            date: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(card ? card.vencimento : 10).padStart(2, '0')}`,
+            usuario: compra.usuario,
+            desc: compra.descricao,
+            meta: `${card ? card.nome : 'Cartão'} • Parcela ${inst.numero}/${inst.total}`,
+            valor: inst.valor
+          };
+        })
+      ].sort((a, b) => b.date.localeCompare(a.date));
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">Nenhuma movimentação encontrada neste mês.</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const isGanho = item.type === 'ganho';
+        const colorClass = isGanho ? 'text-emerald-600' : (item.type === 'cartao' ? 'text-indigo-600' : 'text-rose-600');
+        const sign = isGanho ? '+' : '-';
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                ${getUserBadge(item.usuario)}
+                <p class="text-sm font-medium text-slate-900 truncate">${escapeHTML(item.desc)}</p>
+              </div>
+              <p class="text-xs text-slate-500 opacity-80 mt-0.5">${formatDateBR(item.date)} • ${escapeHTML(item.meta)}</p>
+            </div>
+            <span class="text-sm font-semibold whitespace-nowrap ${colorClass}">${sign} ${formatBRL(item.valor)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCharts() {
+      const chartTextColor = document.documentElement.classList.contains('dark-mode') ? '#cbd5e1' : '#64748b';
+      const chartGridColor = document.documentElement.classList.contains('dark-mode') ? '#334155' : '#f1f5f9';
+      const gastosMes = state.gastos.filter(g => matchesUser(g.usuario) && matchesMonthYear(g.data, selectedYear, selectedMonth));
+      const catTotals = {};
+
+      gastosMes.forEach(g => {
+        catTotals[g.categoria] = (catTotals[g.categoria] || 0) + Number(g.valor);
+      });
+
+      let cartaoTotalMes = 0;
+      state.comprasCartao.forEach(c => {
+        if (!matchesUser(c.usuario)) return;
+        const inst = getInstallmentForMonth(c, selectedYear, selectedMonth);
+        if (inst) cartaoTotalMes += inst.valor;
+      });
+      if (cartaoTotalMes > 0) {
+        catTotals['Cartão de Crédito'] = (catTotals['Cartão de Crédito'] || 0) + cartaoTotalMes;
+      }
+
+      const pieLabels = Object.keys(catTotals);
+      const pieValues = Object.values(catTotals);
+      const pieEmpty = document.getElementById('pieEmptyState');
+      document.getElementById('pieChartSubtitle').textContent = `${MONTH_FULL_NAMES[selectedMonth - 1]} de ${selectedYear} (${userFilter})`;
+
+      if (pieChartInstance) {
+        pieChartInstance.destroy();
+        pieChartInstance = null;
+      }
+
+      if (pieLabels.length === 0) {
+        pieEmpty.classList.remove('hidden');
+      } else {
+        pieEmpty.classList.add('hidden');
+        const pieCtx = document.getElementById('monthlyPieChart').getContext('2d');
+        const palette = ['#e11d48', '#6366f1', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
+        pieChartInstance = new Chart(pieCtx, {
+          type: 'pie',
+          data: {
+            labels: pieLabels,
+            datasets: [{
+              data: pieValues,
+              backgroundColor: pieLabels.map((_, i) => palette[i % palette.length]),
+              borderWidth: 2,
+              borderColor: document.documentElement.classList.contains('dark-mode') ? '#111827' : '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, padding: 12, color: chartTextColor, font: { size: 11 } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const total = pieValues.reduce((a, b) => a + b, 0);
+                    const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : '0.0';
+                    return ` ${ctx.label}: ${formatBRL(ctx.parsed)} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      document.getElementById('lineChartSubtitle').textContent = `Ano ${selectedYear} • Gastos diretos + faturas de cartão (${userFilter})`;
+      const monthlyExpenses = Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        const direct = state.gastos
+          .filter(g => matchesUser(g.usuario) && matchesMonthYear(g.data, selectedYear, m))
+          .reduce((sum, g) => sum + Number(g.valor), 0);
+        const card = state.comprasCartao
+          .filter(c => matchesUser(c.usuario))
+          .reduce((sum, c) => {
+            const inst = getInstallmentForMonth(c, selectedYear, m);
+            return sum + (inst ? inst.valor : 0);
+          }, 0);
+        return Number((direct + card).toFixed(2));
+      });
+
+      if (lineChartInstance) {
+        lineChartInstance.destroy();
+        lineChartInstance = null;
+      }
+
+      const lineCtx = document.getElementById('annualLineChart').getContext('2d');
+      lineChartInstance = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels: MONTH_NAMES,
+          datasets: [{
+            label: `Gastos ${selectedYear}`,
+            data: monthlyExpenses,
+            borderColor: '#e11d48',
+            backgroundColor: 'rgba(225, 29, 72, 0.12)',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#e11d48',
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.32
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` Gastos: ${formatBRL(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: chartTextColor,
+                callback: (val) => 'R$ ' + Number(val).toLocaleString('pt-BR')
+              },
+              grid: { color: chartGridColor }
+            },
+            x: {
+              ticks: { color: chartTextColor },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // ==================== GANHOS ====================
+    function initGanhos() {
+      const form = document.getElementById('formGanho');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('ganhoEditId').value;
+        const usuario = document.querySelector('input[name="ganhoUsuario"]:checked').value;
+        const valor = parseFloat(document.getElementById('ganhoValor').value);
+        const data = document.getElementById('ganhoData').value;
+        const descricao = document.getElementById('ganhoDescricao').value.trim();
+        const categoria = document.getElementById('ganhoCategoria').value;
+        const observacoes = document.getElementById('ganhoObservacoes').value.trim();
+
+        if (!descricao || isNaN(valor) || valor <= 0 || !data) return;
+
+        if (editId) {
+          const idx = state.ganhos.findIndex(g => g.id === editId);
+          if (idx !== -1) {
+            state.ganhos[idx] = { id: editId, usuario, valor, data, descricao, categoria, observacoes };
+          }
+          cancelGanhoEdit();
+          showToast('Ganho atualizado!');
+        } else {
+          state.ganhos.push({ id: generateId('g'), usuario, valor, data, descricao, categoria, observacoes });
+          form.reset();
+          document.getElementById('ganhoData').value = getTodayISO();
+          applyFormUserDefault();
+          showToast('Ganho adicionado!');
+        }
+
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnCancelGanhoEdit').addEventListener('click', cancelGanhoEdit);
+      document.getElementById('ganhoSearch').addEventListener('input', renderGanhosTable);
+      document.getElementById('ganhoFilterCat').addEventListener('change', renderGanhosTable);
+    }
+
+    function cancelGanhoEdit() {
+      document.getElementById('ganhoEditId').value = '';
+      document.getElementById('ganhoFormTitle').textContent = 'Novo Ganho';
+      document.getElementById('btnCancelGanhoEdit').classList.add('hidden');
+      document.getElementById('formGanho').reset();
+      document.getElementById('ganhoData').value = getTodayISO();
+      applyFormUserDefault();
+    }
+
+    function editGanho(id) {
+      const g = state.ganhos.find(item => item.id === id);
+      if (!g) return;
+      document.getElementById('ganhoEditId').value = g.id;
+      document.getElementById('ganhoFormTitle').textContent = 'Editar Ganho';
+      document.getElementById('btnCancelGanhoEdit').classList.remove('hidden');
+      document.querySelector(`input[name="ganhoUsuario"][value="${g.usuario}"]`).checked = true;
+      document.getElementById('ganhoValor').value = g.valor;
+      document.getElementById('ganhoData').value = g.data;
+      document.getElementById('ganhoDescricao').value = g.descricao;
+      document.getElementById('ganhoCategoria').value = g.categoria;
+      document.getElementById('ganhoObservacoes').value = g.observacoes || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteGanho(id) {
+      openConfirmModal('Excluir ganho', 'Tem certeza que deseja remover este ganho?', () => {
+        state.ganhos = state.ganhos.filter(g => g.id !== id);
+        saveState();
+        renderAll();
+        showToast('Ganho excluído.');
+      });
+    }
+
+    function renderGanhosTable() {
+      const search = document.getElementById('ganhoSearch').value.trim().toLowerCase();
+      const cat = document.getElementById('ganhoFilterCat').value;
+
+      const filtered = state.ganhos
+        .filter(g => matchesUser(g.usuario))
+        .filter(g => cat === 'Todas' || g.categoria === cat)
+        .filter(g => !search || g.descricao.toLowerCase().includes(search) || (g.observacoes || '').toLowerCase().includes(search))
+        .sort((a, b) => b.data.localeCompare(a.data));
+
+      const total = filtered.reduce((s, g) => s + Number(g.valor), 0);
+      document.getElementById('ganhosTotalResumo').textContent = `Total filtrado: ${formatBRL(total)} (${filtered.length} registro(s))`;
+
+      const tbody = document.getElementById('ganhosTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">Nenhum ganho encontrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(g => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-3 whitespace-nowrap text-slate-600">${formatDateBR(g.data)}</td>
+          <td class="py-3 px-3 whitespace-nowrap">${getUserBadge(g.usuario)}</td>
+          <td class="py-3 px-3">
+            <div class="font-medium text-slate-900">${escapeHTML(g.descricao)}</div>
+            ${g.observacoes ? `<div class="text-xs text-slate-500">${escapeHTML(g.observacoes)}</div>` : ''}
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700">${escapeHTML(g.categoria)}</span>
+          </td>
+          <td class="py-3 px-3 text-right font-semibold text-emerald-600 whitespace-nowrap">${formatBRL(g.valor)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            <button type="button" onclick="editGanho('${g.id}')" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100">Editar</button>
+            <button type="button" onclick="deleteGanho('${g.id}')" class="text-xs font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== GASTOS ====================
+    function initGastos() {
+      const form = document.getElementById('formGasto');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('gastoEditId').value;
+        const usuario = document.querySelector('input[name="gastoUsuario"]:checked').value;
+        const valor = parseFloat(document.getElementById('gastoValor').value);
+        const data = document.getElementById('gastoData').value;
+        const descricao = document.getElementById('gastoDescricao').value.trim();
+        const categoria = document.getElementById('gastoCategoria').value;
+        const pagamento = document.getElementById('gastoPagamento').value;
+        const observacoes = document.getElementById('gastoObservacoes').value.trim();
+
+        if (!descricao || isNaN(valor) || valor <= 0 || !data) return;
+
+        if (editId) {
+          const idx = state.gastos.findIndex(g => g.id === editId);
+          if (idx !== -1) {
+            state.gastos[idx] = { id: editId, usuario, valor, data, descricao, categoria, pagamento, observacoes };
+          }
+          cancelGastoEdit();
+          showToast('Gasto atualizado!');
+        } else {
+          state.gastos.push({ id: generateId('d'), usuario, valor, data, descricao, categoria, pagamento, observacoes });
+          form.reset();
+          document.getElementById('gastoData').value = getTodayISO();
+          applyFormUserDefault();
+          showToast('Gasto adicionado!');
+        }
+
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnCancelGastoEdit').addEventListener('click', cancelGastoEdit);
+      document.getElementById('gastoSearch').addEventListener('input', renderGastosTable);
+      document.getElementById('gastoFilterCat').addEventListener('change', renderGastosTable);
+      document.getElementById('gastoFilterPay').addEventListener('change', renderGastosTable);
+    }
+
+    function cancelGastoEdit() {
+      document.getElementById('gastoEditId').value = '';
+      document.getElementById('gastoFormTitle').textContent = 'Novo Gasto';
+      document.getElementById('btnCancelGastoEdit').classList.add('hidden');
+      document.getElementById('formGasto').reset();
+      document.getElementById('gastoData').value = getTodayISO();
+      applyFormUserDefault();
+    }
+
+    function editGasto(id) {
+      const g = state.gastos.find(item => item.id === id);
+      if (!g) return;
+      document.getElementById('gastoEditId').value = g.id;
+      document.getElementById('gastoFormTitle').textContent = 'Editar Gasto';
+      document.getElementById('btnCancelGastoEdit').classList.remove('hidden');
+      document.querySelector(`input[name="gastoUsuario"][value="${g.usuario}"]`).checked = true;
+      document.getElementById('gastoValor').value = g.valor;
+      document.getElementById('gastoData').value = g.data;
+      document.getElementById('gastoDescricao').value = g.descricao;
+      document.getElementById('gastoCategoria').value = g.categoria;
+      document.getElementById('gastoPagamento').value = g.pagamento;
+      document.getElementById('gastoObservacoes').value = g.observacoes || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteGasto(id) {
+      openConfirmModal('Excluir gasto', 'Tem certeza que deseja remover este gasto?', () => {
+        state.gastos = state.gastos.filter(g => g.id !== id);
+        state.gastosFixos.forEach(fixo => {
+          fixo.pagamentos = fixo.pagamentos.filter(pagamento => pagamento.gastoId !== id);
+        });
+        saveState();
+        renderAll();
+        showToast('Gasto excluído.');
+      });
+    }
+
+    function renderGastosTable() {
+      const search = document.getElementById('gastoSearch').value.trim().toLowerCase();
+      const cat = document.getElementById('gastoFilterCat').value;
+      const pay = document.getElementById('gastoFilterPay').value;
+
+      const filtered = state.gastos
+        .filter(g => matchesUser(g.usuario))
+        .filter(g => cat === 'Todas' || g.categoria === cat)
+        .filter(g => pay === 'Todos' || g.pagamento === pay)
+        .filter(g => !search || g.descricao.toLowerCase().includes(search) || (g.observacoes || '').toLowerCase().includes(search))
+        .sort((a, b) => b.data.localeCompare(a.data));
+
+      const total = filtered.reduce((s, g) => s + Number(g.valor), 0);
+      document.getElementById('gastosTotalResumo').textContent = `Total filtrado: ${formatBRL(total)} (${filtered.length} registro(s))`;
+
+      const tbody = document.getElementById('gastosTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">Nenhum gasto encontrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(g => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-3 whitespace-nowrap text-slate-600">${formatDateBR(g.data)}</td>
+          <td class="py-3 px-3 whitespace-nowrap">${getUserBadge(g.usuario)}</td>
+          <td class="py-3 px-3">
+            <div class="font-medium text-slate-900">${escapeHTML(g.descricao)}</div>
+            ${g.observacoes ? `<div class="text-xs text-slate-500">${escapeHTML(g.observacoes)}</div>` : ''}
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700">${escapeHTML(g.categoria)}</span>
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap text-xs font-medium text-slate-600">${escapeHTML(g.pagamento)}</td>
+          <td class="py-3 px-3 text-right font-semibold text-rose-600 whitespace-nowrap">${formatBRL(g.valor)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            <button type="button" onclick="editGasto('${g.id}')" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100">Editar</button>
+            <button type="button" onclick="deleteGasto('${g.id}')" class="text-xs font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCardUserOptions(selectedUser) {
+      const selected = selectedUser || defaultFormUser;
+      document.getElementById('compraUsuarioOptions').innerHTML = state.pessoas.map(pessoa => `
+        <label class="cursor-pointer">
+          <input type="radio" name="compraUsuario" value="${escapeHTML(pessoa)}" class="peer sr-only" ${pessoa === selected ? 'checked' : ''} />
+          <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">${escapeHTML(pessoa)}</div>
+        </label>
+      `).join('');
+    }
+
+    function renderCardUserManageList() {
+      const container = document.getElementById('cardUserManageList');
+      const removablePeople = state.pessoas.filter(pessoa => pessoa !== 'Jonnas' && pessoa !== 'Lídia');
+      if (removablePeople.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500">Nenhuma pessoa adicionada.</p>';
+        return;
+      }
+
+      container.innerHTML = removablePeople.map(pessoa => `
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
+          <span class="truncate text-xs font-medium text-slate-700">${escapeHTML(pessoa)}</span>
+          <button type="button" data-remove-card-user="${escapeHTML(pessoa)}" class="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">Excluir</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-remove-card-user]').forEach(button => {
+        button.addEventListener('click', () => {
+          const pessoa = button.dataset.removeCardUser;
+          if (pessoa === 'Jonnas' || pessoa === 'Lídia') {
+            showToast('Os titulares não podem ser excluídos.');
+            return;
+          }
+          openConfirmModal(
+            'Excluir pessoa',
+            `Remover "${pessoa}" das opções de novos lançamentos? As compras antigas continuarão no histórico com o nome original.`,
+            () => {
+              state.pessoas = state.pessoas.filter(nome => nome !== pessoa);
+              if (userFilter === pessoa) userFilter = 'Todos';
+              if (defaultFormUser === pessoa) defaultFormUser = 'Jonnas';
+              saveState();
+              renderCardUserOptions(defaultFormUser);
+              applyFormUserDefault();
+              renderAll();
+              showToast(`${pessoa} removido(a). O histórico foi preservado.`);
+            }
+          );
+        });
+      });
+    }
+
+    // ==================== CARTÃO DE CRÉDITO ====================
+    function initCartao() {
+      renderCardUserOptions(defaultFormUser);
+      renderCardUserManageList();
+
+      document.getElementById('btnShowAddCardUser').addEventListener('click', () => {
+        const form = document.getElementById('addCardUserForm');
+        form.classList.toggle('hidden');
+        const input = document.getElementById('newCardUserName');
+        input.required = !form.classList.contains('hidden');
+        if (input.required) {
+          input.focus();
+        }
+      });
+
+      document.getElementById('btnSaveCardUser').addEventListener('click', () => {
+        const input = document.getElementById('newCardUserName');
+        const nome = input.value.trim();
+        if (!input.reportValidity() || !nome) return;
+        if (nome.toLocaleLowerCase('pt-BR') === 'todos') {
+          showToast('“Todos” é um nome reservado para o filtro.');
+          return;
+        }
+        if (state.pessoas.some(pessoa => pessoa.toLocaleLowerCase('pt-BR') === nome.toLocaleLowerCase('pt-BR'))) {
+          showToast('Essa pessoa já está cadastrada.');
+          return;
+        }
+
+        state.pessoas.push(nome);
+        saveState();
+        input.value = '';
+        input.required = false;
+        document.getElementById('addCardUserForm').classList.add('hidden');
+        renderCardUserOptions(nome);
+        renderCardUserManageList();
+        renderAll();
+        showToast(`${nome} foi adicionado(a).`);
+      });
+
+      document.getElementById('formNovoCartao').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nome = document.getElementById('cartaoNome').value.trim();
+        const vencimento = parseInt(document.getElementById('cartaoVencimento').value, 10);
+        if (!nome || isNaN(vencimento) || vencimento < 1 || vencimento > 31) return;
+
+        state.cartoes.push({ id: generateId('c'), nome, vencimento });
+        saveState();
+        e.target.reset();
+        renderAll();
+        showToast(`Cartão "${nome}" cadastrado!`);
+      });
+
+      const updatePreview = () => {
+        const val = parseFloat(document.getElementById('compraValorParcela').value) || 0;
+        const total = Math.max(1, parseInt(document.getElementById('compraTotalParcelas').value, 10) || 1);
+        const iniInput = document.getElementById('compraParcelaInicial');
+        let ini = Math.max(1, parseInt(iniInput.value, 10) || 1);
+        if (ini > total) {
+          ini = total;
+          iniInput.value = String(total);
+        }
+        iniInput.max = String(total);
+        const restantes = (total - ini) + 1;
+        const totalRestante = val * restantes;
+        document.getElementById('compraPreviewBox').textContent =
+          `Prévia: começa na parcela ${ini}/${total} • ${restantes} cobrança(s) de ${formatBRL(val)} (Restante: ${formatBRL(totalRestante)})`;
+      };
+
+      ['compraValorParcela', 'compraTotalParcelas', 'compraParcelaInicial'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updatePreview);
+      });
+
+      document.getElementById('formCompraCartao').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cartaoId = document.getElementById('compraCartaoId').value;
+        if (!cartaoId) {
+          showToast('Cadastre um cartão primeiro.');
+          return;
+        }
+        const usuario = document.querySelector('input[name="compraUsuario"]:checked').value;
+        const descricao = document.getElementById('compraDescricao').value.trim();
+        const valorParcela = parseFloat(document.getElementById('compraValorParcela').value);
+        const totalParcelas = parseInt(document.getElementById('compraTotalParcelas').value, 10);
+        const parcelaInicial = parseInt(document.getElementById('compraParcelaInicial').value, 10);
+        const mesInicio = document.getElementById('compraMesInicio').value;
+
+        if (!descricao || isNaN(valorParcela) || valorParcela <= 0 || isNaN(totalParcelas) || totalParcelas < 1 || isNaN(parcelaInicial) || parcelaInicial < 1 || parcelaInicial > totalParcelas || !mesInicio) {
+          return;
+        }
+
+        state.comprasCartao.push({
+          id: generateId('cc'),
+          cartaoId,
+          usuario,
+          descricao,
+          valorParcela,
+          totalParcelas,
+          parcelaInicial,
+          mesInicio
+        });
+
+        saveState();
+        e.target.reset();
+        document.getElementById('compraTotalParcelas').value = '1';
+        document.getElementById('compraParcelaInicial').value = '1';
+        document.getElementById('compraMesInicio').value = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+        renderCardUserOptions(defaultFormUser);
+        updatePreview();
+        renderAll();
+        showToast('Compra adicionada ao cartão!');
+      });
+
+      document.getElementById('cartaoFilterSelect').addEventListener('change', renderCartaoView);
+    }
+
+    function deleteCartao(id) {
+      const card = state.cartoes.find(c => c.id === id);
+      const hasPurchases = state.comprasCartao.some(cc => cc.cartaoId === id);
+      const msg = hasPurchases
+        ? `Excluir o cartão "${card ? card.nome : ''}" também removerá todas as compras lançadas nele.`
+        : `Deseja excluir o cartão "${card ? card.nome : ''}"?`;
+
+      openConfirmModal('Excluir cartão', msg, () => {
+        state.cartoes = state.cartoes.filter(c => c.id !== id);
+        state.comprasCartao = state.comprasCartao.filter(cc => cc.cartaoId !== id);
+        saveState();
+        renderAll();
+        showToast('Cartão removido.');
+      });
+    }
+
+    function deleteCompraCartao(id) {
+      openConfirmModal('Excluir compra no cartão', 'Tem certeza que deseja remover este lançamento do cartão?', () => {
+        state.comprasCartao = state.comprasCartao.filter(c => c.id !== id);
+        saveState();
+        renderAll();
+        showToast('Lançamento removido do cartão.');
+      });
+    }
+
+    function renderCartaoView() {
+      const cardsList = document.getElementById('cardsListContainer');
+      const selectCompra = document.getElementById('compraCartaoId');
+      const selectFilter = document.getElementById('cartaoFilterSelect');
+      const currentFilterVal = selectFilter.value || 'Todos';
+
+      if (state.cartoes.length === 0) {
+        cardsList.innerHTML = `<p class="col-span-full text-xs text-slate-400">Nenhum cartão cadastrado ainda.</p>`;
+        selectCompra.innerHTML = `<option value="">Cadastre um cartão acima</option>`;
+        selectFilter.innerHTML = `<option value="Todos">Todos os cartões</option>`;
+      } else {
+        cardsList.innerHTML = state.cartoes.map(c => `
+          <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">${escapeHTML(c.nome)}</p>
+              <p class="text-xs text-slate-500">Vence dia ${c.vencimento}</p>
+            </div>
+            <button type="button" onclick="deleteCartao('${c.id}')" class="text-xs text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50">Excluir</button>
+          </div>
+        `).join('');
+
+        selectCompra.innerHTML = state.cartoes.map(c => `<option value="${c.id}">${escapeHTML(c.nome)} (Venc. dia ${c.vencimento})</option>`).join('');
+        selectFilter.innerHTML = `<option value="Todos">Todos os cartões</option>` +
+          state.cartoes.map(c => `<option value="${c.id}">${escapeHTML(c.nome)}</option>`).join('');
+        selectFilter.value = state.cartoes.some(c => c.id === currentFilterVal) ? currentFilterVal : 'Todos';
+      }
+
+      const activeCardFilter = selectFilter.value;
+      document.getElementById('faturaSubtitle').textContent = `Fatura de ${MONTH_FULL_NAMES[selectedMonth - 1]} de ${selectedYear} (${userFilter})`;
+
+      const faturaSummary = document.getElementById('faturaSummaryCards');
+      faturaSummary.innerHTML = state.cartoes.map(card => {
+        const totalCardMes = state.comprasCartao
+          .filter(cc => cc.cartaoId === card.id && matchesUser(cc.usuario))
+          .reduce((sum, cc) => {
+            const inst = getInstallmentForMonth(cc, selectedYear, selectedMonth);
+            return sum + (inst ? inst.valor : 0);
+          }, 0);
+        return `
+          <div class="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-indigo-900">${escapeHTML(card.nome)}</p>
+              <p class="text-[11px] text-indigo-600">Vencimento dia ${card.vencimento}/${String(selectedMonth).padStart(2, '0')}</p>
+            </div>
+            <p class="text-base font-bold text-indigo-700">${formatBRL(totalCardMes)}</p>
+          </div>
+        `;
+      }).join('');
+
+      const faturaRows = [];
+      state.comprasCartao.forEach(cc => {
+        if (!matchesUser(cc.usuario)) return;
+        if (activeCardFilter !== 'Todos' && cc.cartaoId !== activeCardFilter) return;
+        const inst = getInstallmentForMonth(cc, selectedYear, selectedMonth);
+        if (inst) {
+          const card = state.cartoes.find(c => c.id === cc.cartaoId);
+          faturaRows.push({ cc, inst, card });
+        }
+      });
+
+      const faturaBody = document.getElementById('faturaTableBody');
+      if (faturaRows.length === 0) {
+        faturaBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">Nenhuma parcela na fatura deste mês.</td></tr>`;
+      } else {
+        faturaBody.innerHTML = faturaRows.map(({ cc, inst, card }) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHTML(card ? card.nome : '-')}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${getUserBadge(cc.usuario)}</td>
+            <td class="py-3 px-3 font-medium text-slate-900">${escapeHTML(cc.descricao)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700">${inst.numero}/${inst.total}</span>
+            </td>
+            <td class="py-3 px-3 text-right font-semibold text-indigo-600 whitespace-nowrap">${formatBRL(inst.valor)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button type="button" onclick="deleteCompraCartao('${cc.id}')" class="text-xs font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50">Excluir</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const allCardPurchases = state.comprasCartao
+        .filter(cc => matchesUser(cc.usuario))
+        .filter(cc => activeCardFilter === 'Todos' || cc.cartaoId === activeCardFilter);
+
+      const allBody = document.getElementById('todasComprasCartaoBody');
+      if (allCardPurchases.length === 0) {
+        allBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">Nenhuma compra registrada no cartão.</td></tr>`;
+      } else {
+        allBody.innerHTML = allCardPurchases.map(cc => {
+          const card = state.cartoes.find(c => c.id === cc.cartaoId);
+          const [y, m] = (cc.mesInicio || '2026-12').split('-');
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHTML(card ? card.nome : '-')}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${getUserBadge(cc.usuario)}</td>
+              <td class="py-3 px-3 font-medium text-slate-900">${escapeHTML(cc.descricao)}</td>
+              <td class="py-3 px-3 whitespace-nowrap text-xs text-slate-600">Início ${cc.parcelaInicial}/${cc.totalParcelas} em ${m}/${y}</td>
+              <td class="py-3 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">${formatBRL(cc.valorParcela)}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <button type="button" onclick="deleteCompraCartao('${cc.id}')" class="text-xs font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==================== GASTOS FIXOS ====================
+    function initGastosFixos() {
+      const form = document.getElementById('formGastoFixo');
+      document.getElementById('fixoDiaVencimento').value = String(TODAY.getDate());
+      document.getElementById('gastoFixoStatusFilter').addEventListener('change', renderGastosFixos);
+      document.getElementById('gastoFixoPaymentFilter').addEventListener('change', renderGastosFixos);
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const descricao = document.getElementById('fixoDescricao').value.trim();
+        const valor = parseFloat(document.getElementById('fixoValor').value);
+        const diaVencimento = parseInt(document.getElementById('fixoDiaVencimento').value, 10);
+        if (!descricao || !Number.isFinite(valor) || valor <= 0 || !Number.isInteger(diaVencimento) || diaVencimento < 1 || diaVencimento > 31) return;
+
+        state.gastosFixos.push({
+          id: generateId('gf'),
+          descricao,
+          valor,
+          diaVencimento,
+          usuario: document.getElementById('fixoUsuario').value,
+          categoria: document.getElementById('fixoCategoria').value,
+          pagamento: document.getElementById('fixoPagamento').value,
+          pagamentos: []
+        });
+        saveState();
+        form.reset();
+        document.getElementById('fixoDiaVencimento').value = String(TODAY.getDate());
+        applyFormUserDefault();
+        renderAll();
+        showToast('Gasto fixo cadastrado.');
+      });
+    }
+
+    function renderGastosFixos() {
+      const container = document.getElementById('gastosFixosList');
+      const statusFilter = document.getElementById('gastoFixoStatusFilter').value;
+      const paymentFilter = document.getElementById('gastoFixoPaymentFilter').value;
+      const gastosFixos = state.gastosFixos
+        .filter(fixo => matchesUser(fixo.usuario))
+        .map(fixo => ({ fixo, occurrence: getFixedExpenseOccurrence(fixo) }))
+        .filter(({ occurrence }) => statusFilter === 'all' || (statusFilter === 'paid' ? occurrence.paidThisMonth : !occurrence.paidThisMonth))
+        .filter(({ fixo }) => paymentFilter === 'all' || fixo.pagamento === paymentFilter)
+        .sort((a, b) => a.occurrence.daysUntil - b.occurrence.daysUntil || a.occurrence.dueDate.localeCompare(b.occurrence.dueDate));
+
+      if (gastosFixos.length === 0) {
+        container.innerHTML = '<p class="py-8 text-center text-sm text-slate-400">Nenhum gasto fixo encontrado com os filtros selecionados.</p>';
+        return;
+      }
+
+      container.innerHTML = gastosFixos.map(({ fixo, occurrence }) => {
+        let dueLabel;
+        let dueClass;
+        if (occurrence.daysUntil < 0) {
+          const overdueDays = Math.abs(occurrence.daysUntil);
+          dueLabel = `Vencido há ${overdueDays} ${overdueDays === 1 ? 'dia' : 'dias'}`;
+          dueClass = 'text-rose-600';
+        } else if (occurrence.daysUntil === 0) {
+          dueLabel = 'Vence hoje';
+          dueClass = 'text-amber-600';
+        } else {
+          dueLabel = `Faltam ${occurrence.daysUntil} ${occurrence.daysUntil === 1 ? 'dia' : 'dias'}`;
+          dueClass = 'text-slate-600';
+        }
+
+        return `
+          <article class="rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-semibold text-slate-900">${escapeHTML(fixo.descricao)}</h3>
+                ${getUserBadge(fixo.usuario)}
+                ${occurrence.paidThisMonth ? '<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Pago neste mês</span>' : ''}
+              </div>
+              <p class="mt-1 text-sm font-medium text-slate-700">${formatBRL(fixo.valor)} <span class="font-normal text-slate-500">• ${escapeHTML(fixo.categoria)} • ${escapeHTML(fixo.pagamento)}</span></p>
+              <p class="mt-1 text-xs ${dueClass}">${dueLabel} • Vencimento ${formatDateBR(occurrence.dueDate)}</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <button type="button" onclick="markGastoFixoPago('${fixo.id}')" ${occurrence.paidThisMonth ? 'disabled' : ''} class="rounded-lg px-3 py-2 text-xs font-semibold transition ${occurrence.paidThisMonth ? 'fixed-expense-paid-button cursor-not-allowed bg-slate-300 text-slate-600' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">${occurrence.paidThisMonth ? 'Pago neste mês' : 'Registrar pagamento'}</button>
+              <button type="button" onclick="deleteGastoFixo('${fixo.id}')" class="rounded-lg px-3 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50">Excluir</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function markGastoFixoPago(id) {
+      const fixo = state.gastosFixos.find(item => item.id === id);
+      if (!fixo) return;
+      const occurrence = getFixedExpenseOccurrence(fixo);
+      if (occurrence.paidThisMonth || (fixo.pagamentos || []).some(pagamento => pagamento.mes === occurrence.monthKey)) {
+        showToast('Este gasto fixo já foi registrado como pago neste mês.');
+        return;
+      }
+
+      openConfirmModal(
+        'Confirmar pagamento',
+        `Registrar "${fixo.descricao}" (${formatBRL(fixo.valor)}) como pago? O lançamento será feito hoje e ficará associado ao vencimento de ${formatDateBR(occurrence.dueDate)}. Este gasto fixo só pode ser registrado uma vez por mês.`,
+        () => {
+          const currentFixo = state.gastosFixos.find(item => item.id === id);
+          if (!currentFixo) return;
+          const currentOccurrence = getFixedExpenseOccurrence(currentFixo);
+          if (
+            currentOccurrence.paidThisMonth ||
+            currentOccurrence.monthKey !== occurrence.monthKey ||
+            (currentFixo.pagamentos || []).some(pagamento => pagamento.mes === occurrence.monthKey)
+          ) {
+            showToast('Este gasto fixo já foi registrado como pago neste mês.');
+            renderAll();
+            return;
+          }
+
+          const dataPagamento = getTodayISO();
+          const gastoId = generateId('d');
+          currentFixo.pagamentos.push({ mes: occurrence.monthKey, gastoId, dataPagamento });
+          state.gastos.push({
+            id: gastoId,
+            usuario: currentFixo.usuario,
+            valor: Number(currentFixo.valor),
+            data: dataPagamento,
+            descricao: currentFixo.descricao,
+            categoria: currentFixo.categoria,
+            pagamento: currentFixo.pagamento,
+            observacoes: `Pagamento de gasto fixo • vencimento ${formatDateBR(occurrence.dueDate)}`
+          });
+          saveState();
+          renderAll();
+          showToast('Pagamento registrado em Gastos.');
+        }
+      );
+    }
+
+    function deleteGastoFixo(id) {
+      const fixo = state.gastosFixos.find(item => item.id === id);
+      if (!fixo) return;
+      openConfirmModal(
+        'Excluir gasto fixo',
+        `Excluir "${fixo.descricao}" da lista de recorrências? Os pagamentos já registrados continuarão no histórico de Gastos.`,
+        () => {
+          state.gastosFixos = state.gastosFixos.filter(item => item.id !== id);
+          saveState();
+          renderAll();
+          showToast('Gasto fixo removido.');
+        }
+      );
+    }
+
+    // ==================== RESET / CLEAR ====================
+    function initDataActions() {
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        openConfirmModal('Restaurar dados de exemplo', 'Isso substituirá seus lançamentos atuais pelos dados iniciais de exemplo. Continuar?', () => {
+          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          userFilter = 'Todos';
+          defaultFormUser = 'Jonnas';
+          saveState();
+          applyFormUserDefault();
+          renderAll();
+          showToast('Dados de exemplo restaurados.');
+        });
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        openConfirmModal('Limpar todos os dados', 'Isso apagará todos os ganhos, gastos, cartões e compras cadastrados.', () => {
+          state = { pessoas: ['Jonnas', 'Lídia'], gastosFixos: [], ganhos: [], gastos: [], cartoes: [], comprasCartao: [] };
+          userFilter = 'Todos';
+          defaultFormUser = 'Jonnas';
+          saveState();
+          applyFormUserDefault();
+          renderAll();
+          showToast('Todos os dados foram limpos.');
+        });
+      });
+    }
+
+    function renderAll() {
+      renderUserFilters();
+      renderCardUserManageList();
+      renderDashboard();
+      renderGanhosTable();
+      renderGastosTable();
+      renderCartaoView();
+      renderGastosFixos();
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      initThemeToggle();
+      initGlobalControls();
+      initGanhos();
+      initGastos();
+      initGastosFixos();
+      initCartao();
+      initDataActions();
+      renderAll();
+    });
+  </script>
+  <script>
+    const exportLegacyButton = document.createElement('button');
+    exportLegacyButton.type = 'button';
+    exportLegacyButton.textContent = 'Exportar dados para a versão React';
+    exportLegacyButton.className = 'fixed bottom-5 left-5 z-40 rounded-xl bg-indigo-600 px-4 py-3 text-xs font-semibold text-white shadow-lg transition hover:bg-indigo-700';
+    exportLegacyButton.addEventListener('click', () => {
+      try {
+        const backup = localStorage.getItem('conta_a2_financas_v1') || JSON.stringify(state);
+        const url = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'conta-a2-backup.json';
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error('Não foi possível exportar os dados.', error);
+      }
+    });
+    document.body.appendChild(exportLegacyButton);
+  </script>
+</body>
+</html>
