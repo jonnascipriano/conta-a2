@@ -42,12 +42,35 @@ function App() {
   });
   const [toast, setToast] = useState('');
   const [confirmation, setConfirmation] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() => (
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+  ));
   const toastTimer = useRef(null);
 
-  const notify = useCallback(message => {
+  const notify = useCallback((message, duration = 2800) => {
     setToast(message);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(''), 2800);
+    toastTimer.current = setTimeout(() => setToast(''), duration);
+  }, []);
+
+  useEffect(() => {
+    function handleBeforeInstallPrompt(event) {
+      event.preventDefault();
+      setInstallPrompt(event);
+    }
+
+    function handleAppInstalled() {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
   }, []);
 
   useEffect(() => {
@@ -219,6 +242,31 @@ function App() {
     }
   }
 
+  async function handleInstall() {
+    if (!installPrompt) {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      notify(
+        isIOS
+          ? 'No Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.'
+          : 'Abra o menu do navegador e escolha “Instalar app” ou “Adicionar à tela inicial”.',
+        7000
+      );
+      return;
+    }
+
+    try {
+      const promptEvent = installPrompt;
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      setInstallPrompt(null);
+      if (outcome === 'dismissed') notify('Instalação cancelada.');
+    } catch (error) {
+      console.error('Não foi possível abrir a instalação do app.', error);
+      notify('Não foi possível iniciar a instalação. Tente pelo menu do navegador.');
+    }
+  }
+
   const peopleForHeader = [...new Set([
     ...data.pessoas,
     ...data.comprasCartao.flatMap(purchase => getPurchaseParticipants(purchase).map(({ usuario }) => usuario))
@@ -290,6 +338,8 @@ function App() {
         userEmail={user.email}
         syncStatus={syncStatus}
         onSignOut={handleSignOut}
+        onInstall={handleInstall}
+        isInstalled={isInstalled}
       />
       {syncError && <div role="alert" className="bg-rose-100 px-4 py-2 text-center text-sm text-rose-800">{syncError}</div>}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">

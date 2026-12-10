@@ -1,7 +1,7 @@
-import { CalendarDays, CalendarClock, CreditCard, LayoutDashboard, LogOut, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { CalendarDays, CalendarClock, CreditCard, Download, LayoutDashboard, LogOut, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { isAdditionalPerson, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 
-export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, activeTab, onTab, userEmail, syncStatus, onSignOut }) {
+export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, activeTab, onTab, userEmail, syncStatus, onSignOut, onInstall, isInstalled }) {
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
     { id: 'ganhos', label: 'Ganhos', Icon: TrendingUp },
@@ -49,6 +49,11 @@ export function AppHeader({ people, userFilter, onUserFilter, month, year, onMon
             <button type="button" onClick={onToggleTheme} className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 transition hover:bg-slate-200" aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'} aria-pressed={darkMode}>
               {darkMode ? <Sun size={16} /> : <Moon size={16} />}
             </button>
+            {!isInstalled && (
+              <button type="button" onClick={onInstall} className="mobile-install-button h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700" aria-label="Instalar app">
+                <Download size={15} /> Instalar app
+              </button>
+            )}
             <div className="flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5">
               <span className={`h-2 w-2 rounded-full ${syncStatus === 'sync-error' ? 'bg-rose-500' : syncStatus === 'saving' ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden="true" />
               <span className="hidden text-xs text-slate-600 sm:inline">{syncStatus === 'saving' ? 'Salvando...' : syncStatus === 'sync-error' ? 'Sem sincronização' : 'Sincronizado'}</span>

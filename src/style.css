@@ -8,6 +8,16 @@
   }
 }
 
+.mobile-install-button {
+  display: none;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .mobile-install-button {
+    display: inline-flex;
+  }
+}
+
 .tab-active {
   background-color: #0f172a;
   color: #ffffff;
