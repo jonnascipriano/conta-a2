@@ -125,7 +125,10 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
   const cardTotal = cardInstallments.reduce((sum, item) => sum + item.installment.valor, 0);
   const totalExpenses = directExpenses + cardTotal;
   const balance = totalIncome - totalExpenses;
-  const users = userFilter === 'Todos' ? data.pessoas : [userFilter];
+  const cardUsers = data.comprasCartao.map(purchase => purchase.usuario).filter(user => typeof user === 'string' && user.trim());
+  const users = userFilter === 'Todos'
+    ? [...new Set([...data.pessoas, ...cardUsers])]
+    : [userFilter];
 
   const categories = {};
   expenseMonth.forEach(item => { categories[item.categoria] = (categories[item.categoria] || 0) + Number(item.valor); });
