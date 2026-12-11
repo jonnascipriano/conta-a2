@@ -12,11 +12,11 @@ export function AppHeader({ people, userFilter, onUserFilter, month, year, onMon
   const years = Array.from({ length: 5 }, (_, index) => year - 2 + index);
   const personFilters = ['Todos', 'Jonnas', 'Lídia', ...(people.some(isAdditionalPerson) ? [OTHER_PEOPLE_FILTER] : [])];
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+    <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm"><Wallet size={20} /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm"><Wallet size={20} /></div>
             <div className="min-w-0">
               <h1 className="text-lg font-bold leading-tight tracking-tight text-slate-900">Conta A2</h1>
               <p className="text-xs text-slate-500">Sua vida financeira em equilíbrio</p>

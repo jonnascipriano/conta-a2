@@ -22,6 +22,8 @@ export function matchesPersonFilter(person, filter) {
 export const DEFAULT_STATE = {
   pessoas: ['Jonnas', 'Lídia'],
   gastosFixos: [],
+  pagamentosCartao: [],
+  reembolsosCartao: [],
   ganhos: [
     { id: 'g1', usuario: 'Jonnas', valor: 4800, data: '2026-12-05', descricao: 'Salário Dezembro', categoria: 'Salário', observacoes: 'Depósito mensal' },
     { id: 'g2', usuario: 'Lídia', valor: 4200, data: '2026-12-05', descricao: 'Salário Dezembro', categoria: 'Salário', observacoes: 'Conta principal' },
@@ -64,6 +66,8 @@ export function createEmptyState() {
   return {
     pessoas: ['Jonnas', 'Lídia'],
     gastosFixos: [],
+    pagamentosCartao: [],
+    reembolsosCartao: [],
     ganhos: [],
     gastos: [],
     cartoes: [],
@@ -99,6 +103,8 @@ export function normalizeState(value) {
   }
   const parsed = structuredClone(value);
   parsed.gastosFixos = Array.isArray(parsed.gastosFixos) ? parsed.gastosFixos : [];
+  parsed.pagamentosCartao = Array.isArray(parsed.pagamentosCartao) ? parsed.pagamentosCartao : [];
+  parsed.reembolsosCartao = Array.isArray(parsed.reembolsosCartao) ? parsed.reembolsosCartao : [];
   parsed.gastosFixos.forEach(item => {
     if (!Array.isArray(item.pagamentos)) item.pagamentos = [];
   });

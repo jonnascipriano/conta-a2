@@ -26,3 +26,5 @@ Em dispositivos móveis, a opção **Instalar app** usa o prompt do navegador qu
 - No primeiro login verificado, a tela inicial permite importar explicitamente os dados locais deste navegador ou criar uma base vazia. A base só é criada se ainda não existir; transações do Firestore evitam sobrescrever alterações simultâneas dos dois usuários.
 - A configuração do Firebase para Web no código é pública por natureza. A segurança dos dados depende das regras do Firestore e da autenticação, não de esconder essa configuração.
 - Ao lançar uma compra no cartão, é possível dividir cada parcela igualmente entre a pessoa selecionada e Lídia (ou Jonnas, se Lídia estiver selecionada). A fatura mantém o valor integral, enquanto os resumos e filtros mostram a parte de cada pessoa.
+- Na aba **Cartão de Crédito**, confirme separadamente o pagamento mensal de Jonnas ou Lídia. O aplicativo salva cada status individual no banco compartilhado e mostra uma previsão das parcelas e faturas dos próximos seis meses.
+- No resumo do Dashboard, Jonnas ou Lídia também pode registrar como pago o valor mensal de cartão devido por outras pessoas; o status recebido fica compartilhado.

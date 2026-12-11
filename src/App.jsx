@@ -344,7 +344,7 @@ function App() {
       {syncError && <div role="alert" className="bg-rose-100 px-4 py-2 text-center text-sm text-rose-800">{syncError}</div>}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
         <div className={activeTab === 'dashboard' ? '' : 'hidden'}>
-          <Dashboard data={data} userFilter={userFilter} month={month} year={year} darkMode={darkMode} onRestore={restoreDemo} onClear={clearAll} onExport={exportBackup} onImport={importBackup} active={activeTab === 'dashboard'} />
+          <Dashboard data={data} setData={setSyncedData} userFilter={userFilter} month={month} year={year} darkMode={darkMode} onRestore={restoreDemo} onClear={clearAll} onExport={exportBackup} onImport={importBackup} notify={notify} askConfirm={askConfirm} active={activeTab === 'dashboard'} />
         </div>
         <div className={activeTab === 'ganhos' ? '' : 'hidden'}>
           <TransactionsTab kind="income" data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} />

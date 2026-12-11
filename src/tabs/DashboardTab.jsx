@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArcElement, CategoryScale, Chart as ChartJS, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
-import { Download, Upload } from 'lucide-react';
-import { formatBRL, formatDateBR, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, isAdditionalPerson, matchesMonthYear, matchesPersonFilter, MONTH_FULL_NAMES, MONTH_NAMES, OTHER_PEOPLE_FILTER } from '../data';
+import { Check, CheckCircle2, Download, Upload } from 'lucide-react';
+import { formatBRL, formatDateBR, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, getTodayISO, isAdditionalPerson, matchesMonthYear, matchesPersonFilter, MONTH_FULL_NAMES, MONTH_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { cardClass, UserBadge } from '../components/finance-shared';
 
 ChartJS.register(ArcElement, CategoryScale, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip);
@@ -110,9 +110,31 @@ function FinanceCharts({ categories, annualData, year, month, userFilter, darkMo
   );
 }
 
-export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, onClear, onExport, onImport, active }) {
+export function Dashboard({ data, setData, userFilter, month, year, darkMode, onRestore, onClear, onExport, onImport, notify, askConfirm, active }) {
   const backupInput = useRef(null);
   const matchesUser = user => matchesPersonFilter(user, userFilter);
+  const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+
+  function markOtherDebtPaid(person, amount) {
+    const amountCents = Math.round(amount * 100);
+    if (amountCents <= 0) return;
+
+    askConfirm(
+      'Confirmar pagamento recebido',
+      `Confirma que ${person} já pagou ${formatBRL(amountCents / 100)} referente ao cartão em ${MONTH_FULL_NAMES[month - 1]} de ${year}? O status ficará compartilhado entre Jonnas e Lídia.`,
+      () => {
+        setData(previous => ({
+          ...previous,
+          reembolsosCartao: [
+            ...previous.reembolsosCartao.filter(payment => payment.usuario !== person || payment.mes !== monthKey),
+            { usuario: person, mes: monthKey, valor: amountCents / 100, dataPagamento: getTodayISO() }
+          ]
+        }));
+        notify(`Pagamento de ${person} registrado como recebido.`);
+      }
+    );
+  }
+
   const incomeMonth = data.ganhos.filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, month));
   const expenseMonth = data.gastos.filter(item => matchesUser(item.usuario) && matchesMonthYear(item.data, year, month));
   const cardInstallments = data.comprasCartao.flatMap(purchase => {
@@ -181,6 +203,11 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
               const card = data.comprasCartao.reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, user), 0);
               const personBalance = gains - direct - card;
               const additionalPerson = isAdditionalPerson(user);
+              const cardPaid = additionalPerson && data.reembolsosCartao.some(payment => (
+                payment.usuario === user
+                && payment.mes === monthKey
+                && Math.round(Number(payment.valor) * 100) === Math.round(card * 100)
+              ));
               return (
                 <article key={user} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -188,7 +215,29 @@ export function Dashboard({ data, userFilter, month, year, darkMode, onRestore, 
                     {!additionalPerson && <span className={`whitespace-nowrap text-xs font-semibold ${personBalance >= 0 ? 'text-blue-700' : 'text-rose-600'}`}>Saldo: {formatBRL(personBalance)}</span>}
                   </div>
                   {additionalPerson
-                    ? <div className="text-xs"><SummaryValue label="Cartão" value={card} color="text-indigo-600" /></div>
+                    ? (
+                      <div className="text-xs">
+                        <SummaryValue label="Cartão" value={card} color="text-indigo-600" />
+                        {card > 0 && (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            {cardPaid ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                                <CheckCircle2 size={14} /> Pago
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => markOtherDebtPaid(user, card)}
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2"
+                              >
+                                <Check size={14} /> Marcar como pago
+                              </button>
+                            )}
+                            <span className="text-[11px] text-slate-500">Jonnas e Lídia podem atualizar este status.</span>
+                          </div>
+                        )}
+                      </div>
+                    )
                     : <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
                       <SummaryValue label="Ganhos" value={gains} color="text-emerald-600" />
                       <SummaryValue label="Gastos Diretos" value={direct} color="text-rose-600" />

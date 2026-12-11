@@ -4,7 +4,11 @@
 
 @layer base {
   body {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #f6f7f9;
   }
 }
 
@@ -19,8 +23,8 @@
 }
 
 .tab-active {
-  background-color: #0f172a;
-  color: #ffffff;
+  background-color: #e8f5ee;
+  color: #087443;
 }
 
 .tab-inactive {
@@ -28,8 +32,29 @@
 }
 
 .tab-inactive:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
+  background-color: #f5f7f8;
+  color: #18201c;
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 ::-webkit-scrollbar {
@@ -111,6 +136,10 @@ html.dark-mode .border-slate-300 {
   border-color: #334155;
 }
 
+html.dark-mode .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #263449;
+}
+
 html.dark-mode .text-slate-900 {
   color: #f1f5f9;
 }
@@ -178,7 +207,8 @@ html.dark-mode .hover\:text-slate-800:hover {
 }
 
 html.dark-mode .tab-active {
-  background-color: #334155;
+  background-color: #12392d;
+  color: #6ee7b7;
 }
 
 html.dark-mode .tab-inactive {
@@ -188,6 +218,10 @@ html.dark-mode .tab-inactive {
 html.dark-mode .tab-inactive:hover {
   background-color: #1e293b;
   color: #f8fafc;
+}
+
+html.dark-mode .bg-white\/90 {
+  background-color: rgba(17, 24, 39, 0.9);
 }
 
 html.dark-mode ::-webkit-scrollbar-track {

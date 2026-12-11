@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
+import { useEffect, useRef, useState } from 'react';
+import { Check, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, getTodayISO, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { buttonClass, cardClass, DataTable, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
+
+const CARD_PAYMENT_USERS = ['Jonnas', 'Lídia'];
 
 export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUser, setUserFilter, month, year, notify, askConfirm }) {
   const [cardName, setCardName] = useState('');
@@ -9,18 +11,25 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   const [purchase, setPurchase] = useState(() => blankPurchase(defaultUser, month, year));
   const [cardFilter, setCardFilter] = useState('Todos');
   const [billSort, setBillSort] = useState({ key: null, direction: 'asc' });
-  const [purchaseSort, setPurchaseSort] = useState({ key: null, direction: 'asc' });
   const [newPersonName, setNewPersonName] = useState('');
+  const purchaseSectionRef = useRef(null);
 
   useEffect(() => {
     setPurchase(current => ({ ...current, usuario: defaultUser }));
   }, [defaultUser]);
 
-  const selectedCard = data.cartoes.find(card => card.id === purchase.cartaoId) || data.cartoes[0];
+  const selectedCard = data.cartoes.find(card => card.id === purchase.cartaoId);
   const totalInstallments = Math.max(1, Number(purchase.totalParcelas) || 1);
   const firstInstallment = Math.min(totalInstallments, Math.max(1, Number(purchase.parcelaInicial) || 1));
   const remainingInstallments = totalInstallments - firstInstallment + 1;
   const totalRemaining = (Number(purchase.valorParcela) || 0) * remainingInstallments;
+  const hasDescription = purchase.descricao.trim().length > 0;
+  const hasValidAmount = Number.isFinite(Number(purchase.valorParcela)) && Number(purchase.valorParcela) > 0;
+  const installmentCount = Number(purchase.totalParcelas);
+  const hasValidInstallmentCount = Number.isInteger(installmentCount) && installmentCount >= 1 && installmentCount <= 60;
+  const hasValidFirstInstallment = Number.isInteger(Number(purchase.parcelaInicial))
+    && Number(purchase.parcelaInicial) >= 1
+    && Number(purchase.parcelaInicial) <= installmentCount;
 
   function addCard(event) {
     event.preventDefault();
@@ -44,6 +53,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
         cartoes: previous.cartoes.filter(item => item.id !== card.id),
         comprasCartao: hasPurchases ? previous.comprasCartao.filter(item => item.cartaoId !== card.id) : previous.comprasCartao
       }));
+      setPurchase(current => current.cartaoId === card.id ? { ...current, cartaoId: '' } : current);
       if (cardFilter === card.id) setCardFilter('Todos');
       notify('Cartão removido.');
     });
@@ -110,6 +120,10 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
       }]
     }));
     setPurchase(blankPurchase(defaultUser, month, year));
+    window.requestAnimationFrame(() => {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      purchaseSectionRef.current?.scrollIntoView({ behavior, block: 'start' });
+    });
     notify('Compra adicionada ao cartão!');
   }
 
@@ -120,13 +134,65 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
     });
   }
 
+  function confirmInvoicePayment(card, total, payer) {
+    const monthKey = monthToKey(year, month);
+    if (!CARD_PAYMENT_USERS.includes(payer) || total <= 0 || data.pagamentosCartao.some(payment => (
+      payment.cartaoId === card.id && payment.mes === monthKey && payment.usuario === payer
+    ))) return;
+
+    askConfirm(
+      'Confirmar pagamento da fatura',
+      `Confirma que ${payer} pagou sua parte da fatura ${card.nome}, no valor de ${formatBRL(total)}, em ${MONTH_FULL_NAMES[month - 1]} de ${year}? Essa confirmação não altera o status de outra pessoa.`,
+      () => {
+        setData(previous => {
+          if (previous.pagamentosCartao.some(payment => (
+            payment.cartaoId === card.id && payment.mes === monthKey && payment.usuario === payer
+          ))) return previous;
+          return {
+            ...previous,
+            pagamentosCartao: [...previous.pagamentosCartao, { cartaoId: card.id, mes: monthKey, usuario: payer, dataPagamento: getTodayISO() }]
+          };
+        });
+        notify(`Pagamento da fatura ${card.nome} registrado para ${payer}.`);
+      }
+    );
+  }
+
   const cardTotals = data.cartoes.map(card => ({
     card,
     total: data.comprasCartao
       .filter(item => item.cartaoId === card.id)
-      .reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, userFilter), 0)
+      .reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, year, month)?.valor || 0, userFilter), 0),
+    paid: data.pagamentosCartao.some(payment => (
+      payment.cartaoId === card.id && payment.mes === monthToKey(year, month) && payment.usuario === userFilter
+    )),
+    paidByUser: Object.fromEntries(CARD_PAYMENT_USERS.map(person => [
+      person,
+      data.pagamentosCartao.some(payment => (
+        payment.cartaoId === card.id && payment.mes === monthToKey(year, month) && payment.usuario === person
+      ))
+    ]))
   }));
   const totalCards = Number(cardTotals.reduce((sum, { total }) => sum + total, 0).toFixed(2));
+  const futureBills = Array.from({ length: 6 }, (_, index) => {
+    const { year: futureYear, month: futureMonth } = getMonthOffset(year, month, index + 1);
+    const monthKey = monthToKey(futureYear, futureMonth);
+    const cards = data.cartoes.map(card => ({
+      card,
+      total: data.comprasCartao
+        .filter(item => item.cartaoId === card.id)
+        .reduce((sum, item) => sum + getPurchaseShareValue(item, getInstallmentForMonth(item, futureYear, futureMonth)?.valor || 0, userFilter), 0),
+      paid: CARD_PAYMENT_USERS.includes(userFilter) && data.pagamentosCartao.some(payment => (
+        payment.cartaoId === card.id && payment.mes === monthKey && payment.usuario === userFilter
+      ))
+    }));
+    return {
+      year: futureYear,
+      month: futureMonth,
+      total: Number(cards.reduce((sum, item) => sum + item.total, 0).toFixed(2)),
+      cards
+    };
+  });
   const purchasesForCard = data.comprasCartao
     .filter(item => getPurchaseShareValue(item, item.valorParcela, userFilter) > 0 && (cardFilter === 'Todos' || item.cartaoId === cardFilter));
   const billRows = purchasesForCard.flatMap(item => {
@@ -145,22 +211,10 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
     installment: row.installment.numero,
     value: row.amount
   })[key]);
-  const purchaseRows = purchasesForCard.map(item => ({
-    item,
-    card: data.cartoes.find(entry => entry.id === item.cartaoId)
-  }));
-  const sortedPurchaseRows = sortRows(purchaseRows, purchaseSort, (row, key) => ({
-    card: row.card?.nome || '',
-    users: getPurchaseParticipants(row.item).map(({ usuario }) => usuario).join(', '),
-    description: row.item.descricao,
-    start: `${row.item.mesInicio}-${String(row.item.parcelaInicial).padStart(2, '0')}`,
-    value: getPurchaseShareValue(row.item, row.item.valorParcela, userFilter)
-  })[key]);
-
   return (
     <section className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className={`${cardClass} lg:col-span-6`}>
+        <section ref={purchaseSectionRef} className={`${cardClass} scroll-mt-48 lg:col-span-6 sm:scroll-mt-36`}>
           <h2 className="mb-4 text-base font-semibold text-slate-900">Meus Cartões</h2>
           <form onSubmit={addCard} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-12">
             <Field label="Nome do cartão" className="sm:col-span-7"><input className={inputClass} required value={cardName} onChange={event => setCardName(event.target.value)} placeholder="Ex: Nubank, Itaú" /></Field>
@@ -179,56 +233,87 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
 
         <section className={`${cardClass} lg:col-span-6`}>
           <h2 className="mb-4 text-base font-semibold text-slate-900">Lançar no cartão</h2>
-          <form onSubmit={addPurchase} className="space-y-3.5">
-            <Field label="Cartão">
-              <select className={inputClass} value={selectedCard?.id || ''} onChange={event => setPurchase(current => ({ ...current, cartaoId: event.target.value }))} required>
-                {data.cartoes.length ? data.cartoes.map(card => <option key={card.id} value={card.id}>{card.nome} (Venc. dia {card.vencimento})</option>) : <option value="">Cadastre um cartão acima</option>}
-              </select>
-            </Field>
-            <Field label="Quem usou"><UserChoices value={purchase.usuario} onChange={usuario => setPurchase(current => ({ ...current, usuario }))} color="indigo" people={data.pessoas} /></Field>
-            <details className="rounded-xl border border-slate-200 px-3 py-2">
-              <summary className="cursor-pointer text-xs font-medium text-slate-600">Adicionar pessoa</summary>
-              <div className="mt-2 flex gap-2">
-                <input className={`${inputClass} min-w-0`} value={newPersonName} onChange={event => setNewPersonName(event.target.value)} placeholder="Nome da pessoa" />
-                <button type="button" onClick={addPerson} className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Adicionar</button>
+          <form onSubmit={addPurchase} className="space-y-5">
+            <EntryStep number="1" title="Escolha o cartão">
+              <Field label="Cartão">
+                <select className={inputClass} value={purchase.cartaoId} onChange={event => setPurchase(current => ({ ...current, cartaoId: event.target.value }))} required>
+                  <option value="" disabled>{data.cartoes.length ? 'Selecione um cartão' : 'Cadastre um cartão acima'}</option>
+                  {data.cartoes.map(card => <option key={card.id} value={card.id}>{card.nome} (Venc. dia {card.vencimento})</option>)}
+                </select>
+              </Field>
+            </EntryStep>
+
+            {selectedCard && (
+              <EntryStep number="2" title="Quem usou?">
+                <UserChoices value={purchase.usuario} onChange={usuario => setPurchase(current => ({ ...current, usuario }))} color="indigo" people={data.pessoas} />
+                <details className="rounded-xl border border-slate-200 px-3 py-2">
+                  <summary className="cursor-pointer text-xs font-medium text-slate-600">Adicionar ou excluir pessoas</summary>
+                  <div className="mt-2 flex gap-2">
+                    <input className={`${inputClass} min-w-0`} value={newPersonName} onChange={event => setNewPersonName(event.target.value)} placeholder="Nome da pessoa" />
+                    <button type="button" onClick={addPerson} className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Adicionar</button>
+                  </div>
+                  <div className="mt-2 space-y-2">
+                    {data.pessoas.filter(person => person !== 'Jonnas' && person !== 'Lídia').length === 0
+                      ? <p className="text-xs text-slate-500">Nenhuma pessoa adicionada.</p>
+                      : data.pessoas.filter(person => person !== 'Jonnas' && person !== 'Lídia').map(person => (
+                        <div key={person} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
+                          <span className="truncate text-xs font-medium text-slate-700">{person}</span>
+                          <button type="button" onClick={() => removePerson(person)} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">Excluir</button>
+                        </div>
+                      ))}
+                  </div>
+                </details>
+              </EntryStep>
+            )}
+
+            {selectedCard && purchase.usuario && (
+              <EntryStep number="3" title="Descreva a compra">
+                <Field label="Descrição"><input className={inputClass} required value={purchase.descricao} onChange={event => setPurchase(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Notebook, Mercado" /></Field>
+              </EntryStep>
+            )}
+
+            {selectedCard && purchase.usuario && hasDescription && (
+              <EntryStep number="4" title="Como dividir?">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-indigo-600"
+                    checked={purchase.divididoComLidia}
+                    onChange={event => setPurchase(current => ({ ...current, divididoComLidia: event.target.checked }))}
+                  />
+                  <span>
+                    <span className="block text-xs font-semibold text-indigo-900">Dividir igualmente com {purchase.usuario === 'Lídia' ? 'Jonnas' : 'Lídia'}</span>
+                    <span className="mt-0.5 block text-[11px] leading-relaxed text-indigo-700">Informe o valor integral da parcela; metade será atribuída a cada pessoa, sem alterar o total da fatura.</span>
+                  </span>
+                </label>
+                <Field label={purchase.divididoComLidia ? 'Valor total da parcela (R$)' : 'Valor da parcela (R$)'}><input className={inputClass} type="number" min="0.01" step="0.01" required value={purchase.valorParcela} onChange={event => setPurchase(current => ({ ...current, valorParcela: event.target.value }))} placeholder="0,00" /></Field>
+              </EntryStep>
+            )}
+
+            {selectedCard && purchase.usuario && hasDescription && hasValidAmount && (
+              <EntryStep number="5" title="Número de parcelas">
+                <Field label="Total de parcelas"><input className={inputClass} type="number" min="1" max="60" required value={purchase.totalParcelas} onChange={event => setPurchase(current => ({ ...current, totalParcelas: event.target.value, parcelaInicial: String(Math.min(Number(current.parcelaInicial), Number(event.target.value) || 1)) }))} /></Field>
+              </EntryStep>
+            )}
+
+            {selectedCard && purchase.usuario && hasDescription && hasValidAmount && hasValidInstallmentCount && (
+              <EntryStep number="6" title="Quando começa?">
+                <div className={`grid grid-cols-1 gap-3 ${installmentCount > 1 ? 'sm:grid-cols-2' : ''}`}>
+                  {installmentCount > 1 && <Field label="Parcela inicial"><input className={inputClass} type="number" min="1" max={totalInstallments} required value={purchase.parcelaInicial} onChange={event => setPurchase(current => ({ ...current, parcelaInicial: event.target.value }))} /></Field>}
+                  <Field label="Mês de início"><input className={inputClass} type="month" required value={purchase.mesInicio} onChange={event => setPurchase(current => ({ ...current, mesInicio: event.target.value }))} /></Field>
+                </div>
+              </EntryStep>
+            )}
+
+            {selectedCard && purchase.usuario && hasDescription && hasValidAmount && hasValidInstallmentCount && hasValidFirstInstallment && purchase.mesInicio && (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-800">
+                  Prévia: começa na parcela {firstInstallment}/{totalInstallments} • {remainingInstallments} cobrança(s) de {formatBRL(purchase.valorParcela)} (Restante: {formatBRL(totalRemaining)})
+                  {purchase.divididoComLidia && ` • cada pessoa paga ${formatBRL(getPurchaseShareValue(purchase, purchase.valorParcela, purchase.usuario))} por parcela`}
+                </div>
+                <button type="submit" className={`${buttonClass} w-full bg-indigo-600 text-white hover:bg-indigo-700`}><Plus size={16} /> Adicionar compra</button>
               </div>
-              <div className="mt-2 space-y-2">
-                {data.pessoas.filter(person => person !== 'Jonnas' && person !== 'Lídia').length === 0
-                  ? <p className="text-xs text-slate-500">Nenhuma pessoa adicionada.</p>
-                  : data.pessoas.filter(person => person !== 'Jonnas' && person !== 'Lídia').map(person => (
-                    <div key={person} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
-                      <span className="truncate text-xs font-medium text-slate-700">{person}</span>
-                      <button type="button" onClick={() => removePerson(person)} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">Excluir</button>
-                    </div>
-                  ))}
-              </div>
-            </details>
-            <Field label="Descrição"><input className={inputClass} required value={purchase.descricao} onChange={event => setPurchase(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Notebook, Mercado" /></Field>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label={purchase.divididoComLidia ? 'Valor total da parcela (R$)' : 'Valor da parcela (R$)'}><input className={inputClass} type="number" min="0.01" step="0.01" required value={purchase.valorParcela} onChange={event => setPurchase(current => ({ ...current, valorParcela: event.target.value }))} placeholder="0,00" /></Field>
-              <Field label="Total de parcelas"><input className={inputClass} type="number" min="1" max="60" required value={purchase.totalParcelas} onChange={event => setPurchase(current => ({ ...current, totalParcelas: event.target.value, parcelaInicial: String(Math.min(Number(current.parcelaInicial), Number(event.target.value) || 1)) }))} /></Field>
-            </div>
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 accent-indigo-600"
-                checked={purchase.divididoComLidia}
-                onChange={event => setPurchase(current => ({ ...current, divididoComLidia: event.target.checked }))}
-              />
-              <span>
-                <span className="block text-xs font-semibold text-indigo-900">Dividir igualmente com {purchase.usuario === 'Lídia' ? 'Jonnas' : 'Lídia'}</span>
-                <span className="mt-0.5 block text-[11px] leading-relaxed text-indigo-700">Informe o valor integral da parcela; metade será atribuída a cada pessoa, sem alterar o total da fatura.</span>
-              </span>
-            </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Parcela inicial"><input className={inputClass} type="number" min="1" max={totalInstallments} required value={purchase.parcelaInicial} onChange={event => setPurchase(current => ({ ...current, parcelaInicial: event.target.value }))} /></Field>
-              <Field label="Mês de início"><input className={inputClass} type="month" required value={purchase.mesInicio} onChange={event => setPurchase(current => ({ ...current, mesInicio: event.target.value }))} /></Field>
-            </div>
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-800">
-              Prévia: começa na parcela {firstInstallment}/{totalInstallments} • {remainingInstallments} cobrança(s) de {formatBRL(purchase.valorParcela)} (Restante: {formatBRL(totalRemaining)})
-              {purchase.divididoComLidia && ` • cada pessoa paga ${formatBRL(getPurchaseShareValue(purchase, purchase.valorParcela, purchase.usuario))} por parcela`}
-            </div>
-            <button type="submit" className={`${buttonClass} w-full bg-indigo-600 text-white hover:bg-indigo-700`}><Plus size={16} /> Adicionar compra</button>
+            )}
           </form>
         </section>
       </div>
@@ -246,13 +331,41 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
           <p className="text-xl font-bold">{formatBRL(totalCards)}</p>
         </article>
         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {cardTotals.map(({ card, total }) => (
-            <article key={card.id} className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5">
-              <div><p className="text-xs font-semibold text-indigo-900">{card.nome}</p><p className="text-[11px] text-indigo-600">Vencimento dia {card.vencimento}/{String(month).padStart(2, '0')}</p></div>
-              <p className="text-base font-bold text-indigo-700">{formatBRL(total)}</p>
+          {cardTotals.map(({ card, total, paid, paidByUser }) => (
+            <article key={card.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div>
+                <p className="text-sm font-semibold text-slate-900">{card.nome}</p>
+                <p className="mt-0.5 text-xs text-slate-500">Vencimento dia {card.vencimento}/{String(month).padStart(2, '0')}</p>
+                <p className="mt-2 text-lg font-bold tracking-tight text-slate-900">{formatBRL(total)}</p>
+              </div>
+              {CARD_PAYMENT_USERS.includes(userFilter) && paid ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                  <CheckCircle2 size={15} /> Pago por {userFilter}
+                </span>
+              ) : CARD_PAYMENT_USERS.includes(userFilter) && total > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => confirmInvoicePayment(card, total, userFilter)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2"
+                >
+                  <Check size={15} /> Confirmar pagamento de {userFilter}
+                </button>
+              ) : CARD_PAYMENT_USERS.includes(userFilter) ? (
+                <span className="text-xs text-slate-400">Sem fatura neste mês</span>
+              ) : userFilter === 'Todos' ? (
+                <div className="flex flex-wrap gap-2">
+                  {CARD_PAYMENT_USERS.map(person => (
+                    <span key={person} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${paidByUser[person] ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                      {paidByUser[person] && <CheckCircle2 size={12} />}
+                      {person}: {paidByUser[person] ? 'pago' : 'pendente'}
+                    </span>
+                  ))}
+                </div>
+              ) : <span className="text-xs text-slate-400">Selecione Jonnas ou Lídia para registrar o pagamento</span>}
             </article>
           ))}
         </div>
+        <p className="mb-4 text-xs text-slate-500">Cada confirmação é individual. Selecione Jonnas ou Lídia no filtro de pessoas para registrar o pagamento; “Todos” exibe os status sem alterá-los.</p>
         <DataTable
           headers={[
             { label: 'Cartão', sortKey: 'card' },
@@ -275,32 +388,55 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
             </tr>
           ))}
         />
-        <h3 className="mb-2 mt-7 text-sm font-semibold text-slate-900">Todas as compras lançadas</h3>
-        <DataTable
-          headers={[
-            { label: 'Cartão', sortKey: 'card' },
-            { label: 'Usuário(s)', sortKey: 'users' },
-            { label: 'Descrição', sortKey: 'description' },
-            { label: 'Início', sortKey: 'start' },
-            { label: 'Valor/parcela', sortKey: 'value' },
-            'Ações'
-          ]}
-          emptyText="Nenhuma compra registrada no cartão."
-          colSpan={6}
-          sortBy={purchaseSort.key}
-          sortDirection={purchaseSort.direction}
-          onSort={key => toggleSort(setPurchaseSort, key)}
-          rows={sortedPurchaseRows.map(({ item, card }) => {
-            return (
-              <tr key={item.id} className="hover:bg-slate-50/80">
-                <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-800">{card?.nome || '-'}</td><td className="px-3 py-3"><PurchaseUsers purchase={item} /></td>
-                <td className="px-3 py-3 font-medium text-slate-900">{item.descricao}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-slate-600">Início {item.parcelaInicial}/{item.totalParcelas} em {item.mesInicio}</td>
-                <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-800">{formatBRL(getPurchaseShareValue(item, item.valorParcela, userFilter))}</td><td className="px-3 py-3 text-right"><button type="button" onClick={() => removePurchase(item)} className="rounded px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label={`Excluir compra ${item.descricao}`}><Trash2 size={15} /></button></td>
-              </tr>
-            );
-          })}
-        />
+        <div className="mb-4 mt-8 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Próximas faturas</h3>
+            <p className="mt-1 text-xs text-slate-500">Previsão dos próximos seis meses com base nas parcelas cadastradas ({userFilter}).</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {futureBills.map(({ year: futureYear, month: futureMonth, total, cards }) => (
+            <article key={monthToKey(futureYear, futureMonth)} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">{MONTH_FULL_NAMES[futureMonth - 1]} {futureYear}</p>
+                  <p className="mt-1 text-lg font-bold tracking-tight text-indigo-700">{formatBRL(total)}</p>
+                </div>
+                <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700">Prevista</span>
+              </div>
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                {cards.length ? cards.map(({ card, total: cardTotal, paid }) => (
+                  <div key={card.id} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="min-w-0 truncate text-slate-600">{card.nome}{paid ? ' · paga' : ''}</span>
+                    <span className={`shrink-0 font-semibold ${cardTotal > 0 ? 'text-slate-800' : 'text-slate-400'}`}>{formatBRL(cardTotal)}</span>
+                  </div>
+                )) : <p className="text-xs text-slate-400">Nenhum cartão cadastrado.</p>}
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
+    </section>
+  );
+}
+
+function getMonthOffset(year, month, offset) {
+  const date = new Date(year, month - 1 + offset, 1);
+  return { year: date.getFullYear(), month: date.getMonth() + 1 };
+}
+
+function monthToKey(year, month) {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+function EntryStep({ number, title, children }) {
+  return (
+    <section className="space-y-2.5">
+      <div className="flex items-center gap-2">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-500">{number}</span>
+        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+      </div>
+      {children}
     </section>
   );
 }
@@ -314,7 +450,7 @@ function PurchaseUsers({ purchase }) {
 }
 
 function blankPurchase(user, month, year) {
-  return { cartaoId: '', usuario: user, divididoComLidia: false, descricao: '', valorParcela: '', totalParcelas: '1', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
+  return { cartaoId: '', usuario: user, divididoComLidia: false, descricao: '', valorParcela: '', totalParcelas: '', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
 }
 
 function toggleSort(setSort, key) {
