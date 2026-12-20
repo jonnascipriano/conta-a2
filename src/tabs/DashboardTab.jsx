@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArcElement, CategoryScale, Chart as ChartJS, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
-import { Check, CheckCircle2, Download, Upload } from 'lucide-react';
-import { formatBRL, formatDateBR, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, getTodayISO, isAdditionalPerson, matchesMonthYear, matchesPersonFilter, MONTH_FULL_NAMES, MONTH_NAMES, OTHER_PEOPLE_FILTER } from '../data';
+import { CalendarClock, Check, CheckCircle2, Download, Upload } from 'lucide-react';
+import { formatBRL, formatDateBR, getFixedExpenseOccurrence, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, getTodayISO, isAdditionalPerson, matchesMonthYear, matchesPersonFilter, MONTH_FULL_NAMES, MONTH_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { cardClass, UserBadge } from '../components/finance-shared';
 
 ChartJS.register(ArcElement, CategoryScale, Filler, Legend, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip);
@@ -95,7 +95,7 @@ function FinanceCharts({ categories, annualData, year, month, userFilter, darkMo
           <h2 className="text-base font-semibold text-slate-900">Gastos Mensais por Categoria</h2>
           <p className="text-xs text-slate-500">{MONTH_FULL_NAMES[month - 1]} de {year} ({userFilter})</p>
         </div>
-        <div className="relative h-72 w-full">
+        <div className="relative h-60 w-full sm:h-72">
           {Object.keys(categories).length ? <canvas ref={pieCanvas} /> : <div className="flex h-full items-center justify-center text-sm text-slate-400">Sem gastos registrados neste mês</div>}
         </div>
       </section>
@@ -104,13 +104,13 @@ function FinanceCharts({ categories, annualData, year, month, userFilter, darkMo
           <h2 className="text-base font-semibold text-slate-900">Gastos Anuais (Jan – Dez)</h2>
           <p className="text-xs text-slate-500">Ano {year} • Gastos diretos + faturas de cartão ({userFilter})</p>
         </div>
-        <div className="relative h-72 w-full"><canvas ref={lineCanvas} /></div>
+        <div className="relative h-60 w-full sm:h-72"><canvas ref={lineCanvas} /></div>
       </section>
     </div>
   );
 }
 
-export function Dashboard({ data, setData, userFilter, month, year, darkMode, onRestore, onClear, onExport, onImport, notify, askConfirm, active }) {
+export function Dashboard({ data, setData, userFilter, month, year, darkMode, onRestore, onClear, onExport, onImport, notify, askConfirm, active, onNavigate }) {
   const backupInput = useRef(null);
   const matchesUser = user => matchesPersonFilter(user, userFilter);
   const monthKey = `${year}-${String(month).padStart(2, '0')}`;
@@ -148,6 +148,10 @@ export function Dashboard({ data, setData, userFilter, month, year, darkMode, on
   const cardTotal = cardInstallments.reduce((sum, item) => sum + item.amount, 0);
   const totalExpenses = directExpenses + cardTotal;
   const balance = totalIncome - totalExpenses;
+  const pendingFixed = data.gastosFixos
+    .filter(item => matchesUser(item.usuario))
+    .filter(item => !getFixedExpenseOccurrence(item).paidThisMonth);
+  const pendingFixedTotal = pendingFixed.reduce((sum, item) => sum + Number(item.valor), 0);
   const cardUsers = data.comprasCartao
     .flatMap(purchase => getPurchaseParticipants(purchase).map(({ usuario }) => usuario))
     .filter(user => typeof user === 'string' && user.trim());
@@ -186,7 +190,35 @@ export function Dashboard({ data, setData, userFilter, month, year, darkMode, on
 
   return (
     <section className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mobile-dashboard-hero sm:hidden" aria-label="Resumo financeiro do mês">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium">{MONTH_FULL_NAMES[month - 1]} {year}</p>
+          <span className="mobile-hero-filter">{userFilter}</span>
+        </div>
+        <p className="mt-5 text-sm font-medium opacity-70">Saldo do mês</p>
+        <p className="mt-1 break-words text-4xl font-bold tracking-tight">{formatBRL(balance)}</p>
+        <div className="mobile-dashboard-totals mt-6">
+          <div>
+            <span>Receitas</span>
+            <strong className="text-emerald-400">{formatBRL(totalIncome)}</strong>
+          </div>
+          <div>
+            <span>Despesas</span>
+            <strong className="text-rose-400">{formatBRL(totalExpenses)}</strong>
+          </div>
+        </div>
+      </section>
+      {pendingFixed.length > 0 && (
+        <button type="button" className="mobile-pending-card sm:hidden" onClick={() => onNavigate('fixos')}>
+          <span className="mobile-pending-icon"><CalendarClock size={20} /></span>
+          <span className="min-w-0 flex-1 text-left">
+            <strong className="block text-sm">Pendências e alertas</strong>
+            <span className="mt-1 block text-xs opacity-75">{pendingFixed.length} gasto(s) fixo(s) pendente(s)</span>
+          </span>
+          <strong className="whitespace-nowrap text-sm text-rose-600">{formatBRL(pendingFixedTotal)}</strong>
+        </button>
+      )}
+      <div className="hidden grid-cols-1 gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Ganhos do Mês" value={formatBRL(totalIncome)} note={`${incomeMonth.length} lançamento(s) em ${MONTH_NAMES[month - 1]}/${year}`} color="text-emerald-600" />
         <Kpi label="Gastos do Mês" value={formatBRL(totalExpenses)} note={`${formatBRL(directExpenses)} diretos + ${formatBRL(cardTotal)} cartão`} color="text-rose-600" />
         <Kpi label="Saldo do Mês" value={formatBRL(balance)} note="Ganhos menos gastos" color={balance >= 0 ? 'text-blue-700' : 'text-rose-600'} />

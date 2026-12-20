@@ -9,13 +9,15 @@ import {
   subscribeToFinance,
   updateFinance
 } from './firebase';
-import AppHeader from './components/AppHeader';
+import AppHeader, { AppNavigation } from './components/AppHeader';
+import MobileBottomNavigation from './components/MobileBottomNavigation';
 import AuthPanel from './components/AuthPanel';
 import { ConfirmModal } from './components/finance-shared';
 import Dashboard from './tabs/DashboardTab';
 import TransactionsTab from './tabs/TransactionsTab';
 import CardsTab from './tabs/CardsTab';
 import FixedExpensesTab from './tabs/FixedExpensesTab';
+import TransactionHistoryTab from './tabs/TransactionHistoryTab';
 
 function App() {
   const [data, setData] = useState(createEmptyState);
@@ -27,6 +29,10 @@ function App() {
   const [hasCloudData, setHasCloudData] = useState(false);
   const [setupBusy, setSetupBusy] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [transactionEntryMode, setTransactionEntryMode] = useState('');
+  const [cardPurchaseEntryOpen, setCardPurchaseEntryOpen] = useState(false);
+  const [fixedExpenseEntryOpen, setFixedExpenseEntryOpen] = useState(false);
+  const [entryReturnTab, setEntryReturnTab] = useState('dashboard');
   const [userFilter, setUserFilter] = useState('Todos');
   const [defaultUser, setDefaultUser] = useState('Jonnas');
   const today = new Date();
@@ -164,6 +170,44 @@ function App() {
   function selectUser(person) {
     setUserFilter(person);
     if (person !== 'Todos' && person !== OTHER_PEOPLE_FILTER) setDefaultUser(person);
+  }
+
+  function openCardPurchaseEntry() {
+    setEntryReturnTab(activeTab);
+    setActiveTab('cartao');
+    setCardPurchaseEntryOpen(true);
+  }
+
+  function openTransactionEntry(kind) {
+    setEntryReturnTab(activeTab);
+    setActiveTab(kind === 'income' ? 'ganhos' : 'gastos');
+    setTransactionEntryMode(kind);
+  }
+
+  function closeTransactionEntry() {
+    setTransactionEntryMode('');
+    setActiveTab(entryReturnTab);
+  }
+
+  function closeCardPurchaseEntry() {
+    setCardPurchaseEntryOpen(false);
+    setActiveTab(entryReturnTab);
+  }
+
+  function manageCardsFromEntry() {
+    setCardPurchaseEntryOpen(false);
+    setActiveTab('cartao');
+  }
+
+  function openFixedExpenseEntry() {
+    setEntryReturnTab(activeTab);
+    setActiveTab('fixos');
+    setFixedExpenseEntryOpen(true);
+  }
+
+  function closeFixedExpenseEntry() {
+    setFixedExpenseEntryOpen(false);
+    setActiveTab(entryReturnTab);
   }
 
   function confirmAction() {
@@ -322,7 +366,7 @@ function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="app-shell flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <AppHeader
         people={peopleForHeader}
         userFilter={userFilter}
@@ -333,8 +377,6 @@ function App() {
         onYear={setYear}
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode(value => !value)}
-        activeTab={activeTab}
-        onTab={setActiveTab}
         userEmail={user.email}
         syncStatus={syncStatus}
         onSignOut={handleSignOut}
@@ -342,23 +384,41 @@ function App() {
         isInstalled={isInstalled}
       />
       {syncError && <div role="alert" className="bg-rose-100 px-4 py-2 text-center text-sm text-rose-800">{syncError}</div>}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className={activeTab === 'dashboard' ? '' : 'hidden'}>
-          <Dashboard data={data} setData={setSyncedData} userFilter={userFilter} month={month} year={year} darkMode={darkMode} onRestore={restoreDemo} onClear={clearAll} onExport={exportBackup} onImport={importBackup} notify={notify} askConfirm={askConfirm} active={activeTab === 'dashboard'} />
-        </div>
-        <div className={activeTab === 'ganhos' ? '' : 'hidden'}>
-          <TransactionsTab kind="income" data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} />
-        </div>
-        <div className={activeTab === 'gastos' ? '' : 'hidden'}>
-          <TransactionsTab kind="expense" data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} />
-        </div>
-        <div className={activeTab === 'cartao' ? '' : 'hidden'}>
-          <CardsTab data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} setDefaultUser={setDefaultUser} setUserFilter={setUserFilter} month={month} year={year} notify={notify} askConfirm={askConfirm} />
-        </div>
-        <div className={activeTab === 'fixos' ? '' : 'hidden'}>
-          <FixedExpensesTab data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} />
-        </div>
-      </main>
+      <div className="flex w-full flex-1">
+        <AppNavigation activeTab={activeTab} onTab={setActiveTab} />
+        <main className="app-main mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+          <div className={activeTab === 'dashboard' ? '' : 'hidden'}>
+            <Dashboard data={data} setData={setSyncedData} userFilter={userFilter} month={month} year={year} darkMode={darkMode} onRestore={restoreDemo} onClear={clearAll} onExport={exportBackup} onImport={importBackup} notify={notify} askConfirm={askConfirm} active={activeTab === 'dashboard'} onNavigate={setActiveTab} />
+          </div>
+          <div className={activeTab === 'historico' ? '' : 'hidden'}>
+            <TransactionHistoryTab data={data} userFilter={userFilter} />
+          </div>
+          <div className={activeTab === 'ganhos' ? '' : 'hidden'}>
+            <TransactionsTab kind="income" data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} entryMode={transactionEntryMode === 'income'} onCloseEntry={closeTransactionEntry} />
+          </div>
+          <div className={activeTab === 'gastos' ? '' : 'hidden'}>
+            <TransactionsTab kind="expense" data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} entryMode={transactionEntryMode === 'expense'} onCloseEntry={closeTransactionEntry} />
+          </div>
+          <div className={activeTab === 'cartao' ? '' : 'hidden'}>
+            <CardsTab data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} setDefaultUser={setDefaultUser} setUserFilter={setUserFilter} month={month} year={year} notify={notify} askConfirm={askConfirm} purchaseEntryMode={cardPurchaseEntryOpen} onClosePurchaseEntry={closeCardPurchaseEntry} onManageCards={manageCardsFromEntry} />
+          </div>
+          <div className={activeTab === 'fixos' ? '' : 'hidden'}>
+            <FixedExpensesTab data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} entryMode={fixedExpenseEntryOpen} onCloseEntry={closeFixedExpenseEntry} onAddFixed={openFixedExpenseEntry} />
+          </div>
+        </main>
+      </div>
+      <MobileBottomNavigation
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        onOpenTransactionEntry={openTransactionEntry}
+        onOpenCardEntry={openCardPurchaseEntry}
+        onOpenFixedEntry={openFixedExpenseEntry}
+        darkMode={darkMode}
+        onToggleTheme={() => setDarkMode(value => !value)}
+        onSignOut={handleSignOut}
+        onInstall={handleInstall}
+        isInstalled={isInstalled}
+      />
       <ConfirmModal confirmation={confirmation} onCancel={() => setConfirmation(null)} onConfirm={confirmAction} />
       {toast && <div role="status" className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg"><CheckCircle2 size={16} className="text-emerald-400" />{toast}</div>}
     </div>

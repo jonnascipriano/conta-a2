@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, CheckCircle2, CreditCard as CreditCardIcon, FileText as ReceiptIcon, Plus, Trash2 } from 'lucide-react';
 import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, getTodayISO, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { buttonClass, cardClass, DataTable, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
 
 const CARD_PAYMENT_USERS = ['Jonnas', 'Lídia'];
 
-export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUser, setUserFilter, month, year, notify, askConfirm }) {
+export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUser, setUserFilter, month, year, notify, askConfirm, purchaseEntryMode = false, onClosePurchaseEntry, onManageCards }) {
   const [cardName, setCardName] = useState('');
   const [cardDueDay, setCardDueDay] = useState('10');
   const [purchase, setPurchase] = useState(() => blankPurchase(defaultUser, month, year));
   const [cardFilter, setCardFilter] = useState('Todos');
   const [billSort, setBillSort] = useState({ key: null, direction: 'asc' });
   const [newPersonName, setNewPersonName] = useState('');
+  const [purchaseDateMode, setPurchaseDateMode] = useState('today');
   const purchaseSectionRef = useRef(null);
 
   useEffect(() => {
     setPurchase(current => ({ ...current, usuario: defaultUser }));
   }, [defaultUser]);
+
+  useEffect(() => {
+    if (purchaseEntryMode) {
+      setPurchase(current => ({
+        ...current,
+        dataCompra: current.dataCompra || getTodayISO(),
+        totalParcelas: current.totalParcelas || '1'
+      }));
+    }
+  }, [purchaseEntryMode]);
 
   const selectedCard = data.cartoes.find(card => card.id === purchase.cartaoId);
   const totalInstallments = Math.max(1, Number(purchase.totalParcelas) || 1);
@@ -30,6 +41,16 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   const hasValidFirstInstallment = Number.isInteger(Number(purchase.parcelaInicial))
     && Number(purchase.parcelaInicial) >= 1
     && Number(purchase.parcelaInicial) <= installmentCount;
+  const todayISO = getTodayISO();
+  const yesterday = new Date(`${todayISO}T12:00:00`);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayISO = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+  const purchaseReady = Boolean(selectedCard && purchase.usuario && hasDescription && hasValidAmount && hasValidInstallmentCount && hasValidFirstInstallment && purchase.mesInicio);
+
+  function setPurchaseDate(value, mode) {
+    setPurchase(current => ({ ...current, dataCompra: value }));
+    setPurchaseDateMode(mode);
+  }
 
   function addCard(event) {
     event.preventDefault();
@@ -113,6 +134,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
         usuario: purchase.usuario,
         divididoComLidia: purchase.divididoComLidia,
         descricao: purchase.descricao.trim(),
+        dataCompra: purchase.dataCompra || getTodayISO(),
         valorParcela: value,
         totalParcelas: count,
         parcelaInicial: first,
@@ -120,7 +142,9 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
       }]
     }));
     setPurchase(blankPurchase(defaultUser, month, year));
-    window.requestAnimationFrame(() => {
+    setPurchaseDateMode('today');
+    if (purchaseEntryMode) onClosePurchaseEntry();
+    else window.requestAnimationFrame(() => {
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       purchaseSectionRef.current?.scrollIntoView({ behavior, block: 'start' });
     });
@@ -211,6 +235,105 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
     installment: row.installment.numero,
     value: row.amount
   })[key]);
+
+  if (purchaseEntryMode) {
+    return (
+      <section className="mobile-card-entry-screen" aria-label="Nova despesa no cartão">
+        <header className="mobile-card-entry-header">
+          <button type="button" onClick={onClosePurchaseEntry} className="mobile-card-back" aria-label="Voltar">
+            <ArrowLeft size={25} />
+          </button>
+          <h1>Nova despesa cartão</h1>
+        </header>
+        {data.cartoes.length === 0 ? (
+          <div className="mobile-card-empty">
+            <p>Nenhum cartão cadastrado ainda.</p>
+            <button type="button" onClick={onManageCards}>Cadastrar cartão</button>
+          </div>
+        ) : (
+          <form onSubmit={addPurchase} className="mobile-card-entry-form">
+            <div className="mobile-card-amount">
+              <label htmlFor="mobile-card-amount">Valor da parcela</label>
+              <div className="mobile-card-amount-control">
+                <span>R$</span>
+                <input
+                  id="mobile-card-amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  value={purchase.valorParcela}
+                  onChange={event => setPurchase(current => ({ ...current, valorParcela: event.target.value }))}
+                  placeholder="0,00"
+                  inputMode="decimal"
+                />
+              </div>
+            </div>
+            <div className="mobile-card-entry-fields">
+              <div className="mobile-card-entry-row">
+                <CalendarDays size={22} />
+                <div className="mobile-card-date-choices">
+                  <span className="sr-only">Data da compra</span>
+                  <button type="button" className={purchaseDateMode === 'today' ? 'is-selected' : ''} onClick={() => setPurchaseDate(todayISO, 'today')}>Hoje</button>
+                  <button type="button" className={purchaseDateMode === 'yesterday' ? 'is-selected' : ''} onClick={() => setPurchaseDate(yesterdayISO, 'yesterday')}>Ontem</button>
+                  <button type="button" className={purchaseDateMode === 'other' ? 'is-selected' : ''} onClick={() => setPurchaseDateMode('other')}>Outros...</button>
+                </div>
+                {purchaseDateMode === 'other' && (
+                  <input aria-label="Data da compra" className="mobile-card-other-date" type="date" value={purchase.dataCompra} onChange={event => setPurchase(current => ({ ...current, dataCompra: event.target.value }))} required />
+                )}
+              </div>
+              <label className="mobile-card-entry-row">
+                <span className="mobile-card-row-icon" aria-hidden="true">Aa</span>
+                <input className="mobile-card-line-input" required value={purchase.descricao} onChange={event => setPurchase(current => ({ ...current, descricao: event.target.value }))} placeholder="Descrição" />
+              </label>
+              <label className="mobile-card-entry-row">
+                <span className="mobile-card-row-icon"><CreditCardIcon /></span>
+                <select className="mobile-card-line-input" value={purchase.cartaoId} onChange={event => setPurchase(current => ({ ...current, cartaoId: event.target.value }))} required>
+                  <option value="" disabled>Selecione um cartão</option>
+                  {data.cartoes.map(card => <option key={card.id} value={card.id}>{card.nome}</option>)}
+                </select>
+              </label>
+              <div className="mobile-card-entry-row">
+                <span className="mobile-card-row-icon"><ReceiptIcon /></span>
+                <span className="mobile-card-invoice-label">Fatura: {monthLabel(purchase.mesInicio)}</span>
+              </div>
+              <details className="mobile-card-more-details">
+                <summary>Mais detalhes</summary>
+                <div className="space-y-4">
+                  <div>
+                    <p className="mb-2 text-sm">Quem usou?</p>
+                    <UserChoices value={purchase.usuario} onChange={usuario => setPurchase(current => ({ ...current, usuario }))} color="indigo" people={data.pessoas} />
+                  </div>
+                  <label className="mobile-card-split-option">
+                    <input type="checkbox" checked={purchase.divididoComLidia} onChange={event => setPurchase(current => ({ ...current, divididoComLidia: event.target.checked }))} />
+                    <span>
+                      <strong>Dividir igualmente com {purchase.usuario === 'Lídia' ? 'Jonnas' : 'Lídia'}</strong>
+                      <small>Metade do valor da parcela será atribuída a cada pessoa.</small>
+                    </span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Número de parcelas"><input className={inputClass} type="number" min="1" max="60" required value={purchase.totalParcelas} onChange={event => setPurchase(current => ({ ...current, totalParcelas: event.target.value, parcelaInicial: String(Math.min(Number(current.parcelaInicial), Number(event.target.value) || 1)) }))} /></Field>
+                    {installmentCount > 1 && <Field label="Parcela inicial"><input className={inputClass} type="number" min="1" max={totalInstallments} required value={purchase.parcelaInicial} onChange={event => setPurchase(current => ({ ...current, parcelaInicial: event.target.value }))} /></Field>}
+                  </div>
+                  <Field label="Mês da primeira fatura"><input className={inputClass} type="month" required value={purchase.mesInicio} onChange={event => setPurchase(current => ({ ...current, mesInicio: event.target.value }))} /></Field>
+                </div>
+              </details>
+              {purchaseReady && (
+                <p className="mobile-card-purchase-preview">
+                  {remainingInstallments} cobrança(s) de {formatBRL(purchase.valorParcela)}
+                  {purchase.divididoComLidia && ` • ${formatBRL(getPurchaseShareValue(purchase, purchase.valorParcela, purchase.usuario))} por pessoa`}
+                </p>
+              )}
+            </div>
+            <button type="submit" className="mobile-card-save" disabled={!purchaseReady} aria-label="Salvar compra no cartão">
+              <Check size={30} />
+            </button>
+          </form>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -450,7 +573,12 @@ function PurchaseUsers({ purchase }) {
 }
 
 function blankPurchase(user, month, year) {
-  return { cartaoId: '', usuario: user, divididoComLidia: false, descricao: '', valorParcela: '', totalParcelas: '', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
+  return { cartaoId: '', usuario: user, divididoComLidia: false, descricao: '', dataCompra: getTodayISO(), valorParcela: '', totalParcelas: '', parcelaInicial: '1', mesInicio: `${year}-${String(month).padStart(2, '0')}` };
+}
+
+function monthLabel(monthKey) {
+  const [year, month] = (monthKey || '').split('-').map(Number);
+  return year && month >= 1 && month <= 12 ? `${MONTH_FULL_NAMES[month - 1]} ${year}` : 'Selecione o mês';
 }
 
 function toggleSort(setSort, key) {

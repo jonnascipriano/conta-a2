@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { FIXED_CATEGORIES, formatBRL, formatDateBR, generateId, getFixedExpenseOccurrence, getTodayISO, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, UserBadge } from '../components/finance-shared';
 
-export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notify, askConfirm }) {
+export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notify, askConfirm, entryMode = false, onCloseEntry, onAddFixed }) {
   const fixedDefaultUser = defaultUser === 'Lídia' ? 'Lídia' : 'Jonnas';
   const [form, setForm] = useState(() => blankFixedExpense(fixedDefaultUser));
   const [statusFilter, setStatusFilter] = useState('all');
@@ -33,6 +33,7 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
     }));
     setForm(blankFixedExpense(fixedDefaultUser));
     notify('Gasto fixo cadastrado.');
+    if (entryMode) onCloseEntry();
   }
 
   const fixedExpenses = useMemo(() => data.gastosFixos
@@ -41,6 +42,30 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
     .filter(({ occurrence }) => statusFilter === 'all' || (statusFilter === 'paid' ? occurrence.paidThisMonth : !occurrence.paidThisMonth))
     .filter(({ item }) => paymentFilter === 'all' || item.pagamento === paymentFilter)
     .sort((a, b) => a.occurrence.daysUntil - b.occurrence.daysUntil || a.occurrence.dueDate.localeCompare(b.occurrence.dueDate)), [data.gastosFixos, userFilter, statusFilter, paymentFilter]);
+
+  if (entryMode) {
+    return (
+      <section className="mobile-fixed-entry-screen" aria-label="Cadastrar gasto fixo">
+        <header className="mobile-fixed-entry-header">
+          <button type="button" onClick={onCloseEntry} aria-label="Voltar"><ArrowLeft size={25} /></button>
+          <h1>Novo gasto fixo</h1>
+        </header>
+        <form className="mobile-fixed-entry-form" onSubmit={addFixedExpense}>
+          <Field label="Descrição"><input className={inputClass} required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Aluguel, Água, Empréstimo" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Valor mensal (R$)"><input className={inputClass} type="number" step="0.01" min="0.01" required value={form.valor} onChange={event => setForm(current => ({ ...current, valor: event.target.value }))} placeholder="0,00" /></Field>
+            <Field label="Dia do vencimento"><input className={inputClass} type="number" min="1" max="31" required value={form.diaVencimento} onChange={event => setForm(current => ({ ...current, diaVencimento: event.target.value }))} /></Field>
+          </div>
+          <Field label="Responsável"><select className={inputClass} value={form.usuario} onChange={event => setForm(current => ({ ...current, usuario: event.target.value }))}><option>Jonnas</option><option>Lídia</option></select></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Categoria"><select className={inputClass} value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))}>{FIXED_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></Field>
+            <Field label="Pagamento"><select className={inputClass} value={form.pagamento} onChange={event => setForm(current => ({ ...current, pagamento: event.target.value }))}>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select></Field>
+          </div>
+          <button type="submit" className="mobile-fixed-entry-save" aria-label="Salvar gasto fixo"><Plus size={27} /></button>
+        </form>
+      </section>
+    );
+  }
 
   function markPaid(item, occurrence) {
     if (occurrence.paidThisMonth || item.pagamentos.some(payment => payment.mes === occurrence.monthKey)) {
@@ -89,28 +114,13 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
   }
 
   return (
-    <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      <section className={`${cardClass} h-fit lg:col-span-4`}>
-        <h2 className="mb-1 text-base font-semibold text-slate-900">Novo Gasto Fixo</h2>
-        <p className="mb-4 text-xs text-slate-500">Acompanhe vencimentos que se repetem todo mês.</p>
-        <form className="space-y-3.5" onSubmit={addFixedExpense}>
-          <Field label="Descrição"><input className={inputClass} required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Aluguel, Água, Empréstimo" /></Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Valor mensal (R$)"><input className={inputClass} type="number" step="0.01" min="0.01" required value={form.valor} onChange={event => setForm(current => ({ ...current, valor: event.target.value }))} placeholder="0,00" /></Field>
-            <Field label="Dia do vencimento"><input className={inputClass} type="number" min="1" max="31" required value={form.diaVencimento} onChange={event => setForm(current => ({ ...current, diaVencimento: event.target.value }))} /><span className="mt-1 block text-[11px] font-normal text-slate-500">Em meses curtos, vence no último dia.</span></Field>
-          </div>
-          <Field label="Responsável"><select className={inputClass} value={form.usuario} onChange={event => setForm(current => ({ ...current, usuario: event.target.value }))}><option>Jonnas</option><option>Lídia</option></select></Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Categoria"><select className={inputClass} value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))}>{FIXED_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></Field>
-            <Field label="Pagamento"><select className={inputClass} value={form.pagamento} onChange={event => setForm(current => ({ ...current, pagamento: event.target.value }))}>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select></Field>
-          </div>
-          <button type="submit" className={`${buttonClass} w-full bg-indigo-600 text-white hover:bg-indigo-700`}><Plus size={16} /> Cadastrar gasto fixo</button>
-        </form>
-      </section>
-
-      <section className={`${cardClass} lg:col-span-8`}>
+    <section className={`${cardClass} w-full`}>
+      <section>
         <div className="mb-4 space-y-4">
-          <div><h2 className="text-base font-semibold text-slate-900">Próximos vencimentos</h2><p className="text-xs text-slate-500">Marcar como pago lança o gasto em Gastos com a data de hoje.</p></div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-base font-semibold text-slate-900">Próximos vencimentos</h2><p className="text-xs text-slate-500">Marcar como pago lança o gasto em Gastos com a data de hoje.</p></div>
+            <button type="button" onClick={onAddFixed} className={`${buttonClass} bg-indigo-600 text-white hover:bg-indigo-700`}><Plus size={16} /> Novo gasto fixo</button>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Status de pagamento"><select className={inputClass} value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">Todos os status</option><option value="pending">Pendente</option><option value="paid">Pago neste mês</option></select></Field>
             <Field label="Tipo de pagamento"><select className={inputClass} value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}><option value="all">Todos os tipos</option>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select></Field>

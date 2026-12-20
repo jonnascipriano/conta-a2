@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, CreditCard as CreditCardEntryIcon, Pencil, Plus, Search, Tag, Trash2 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, formatBRL, formatDateBR, generateId, getTodayISO, INCOME_CATEGORIES, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
 
-export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, notify, askConfirm }) {
+export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, notify, askConfirm, entryMode = false, onCloseEntry }) {
   const income = kind === 'income';
   const collection = income ? 'ganhos' : 'gastos';
   const title = income ? 'Ganho' : 'Gasto';
@@ -14,10 +14,19 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Todas');
   const [paymentFilter, setPaymentFilter] = useState('Todos');
+  const [dateMode, setDateMode] = useState('today');
 
   useEffect(() => {
     if (!editingId) setForm(current => ({ ...current, usuario: defaultUser }));
   }, [defaultUser, editingId]);
+
+  useEffect(() => {
+    if (entryMode) {
+      setDateMode('today');
+      setEditingId('');
+      setForm(blankTransaction(defaultUser, income));
+    }
+  }, [entryMode, defaultUser, income]);
 
   function resetForm() {
     setForm(blankTransaction(defaultUser, income));
@@ -39,6 +48,12 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
     }));
     notify(editingId ? `${title} atualizado!` : `${title} adicionado!`);
     resetForm();
+    if (entryMode) onCloseEntry();
+  }
+
+  function chooseDate(date, mode) {
+    setForm(current => ({ ...current, data: date }));
+    setDateMode(mode);
   }
 
   function edit(item) {
@@ -79,6 +94,88 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
     .sort((a, b) => b.data.localeCompare(a.data));
   const total = filtered.reduce((sum, item) => sum + Number(item.valor), 0);
   const accent = income ? 'emerald' : 'rose';
+  const todayISO = getTodayISO();
+  const yesterday = new Date(`${todayISO}T12:00:00`);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayISO = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+  const readyToSave = Boolean(form.descricao.trim() && Number.isFinite(Number(form.valor)) && Number(form.valor) > 0 && form.data);
+
+  if (entryMode) {
+    return (
+      <section className="mobile-card-entry-screen mobile-transaction-entry-screen" aria-label={`Nova ${title.toLowerCase()}`}>
+        <header className="mobile-card-entry-header">
+          <button type="button" onClick={onCloseEntry} className="mobile-card-back" aria-label="Voltar">
+            <ArrowLeft size={25} />
+          </button>
+          <h1>Nova {income ? 'receita' : 'despesa'}</h1>
+        </header>
+        <form onSubmit={submit} className="mobile-card-entry-form">
+          <div className="mobile-card-amount">
+            <label htmlFor={`mobile-transaction-amount-${kind}`}>Valor da {income ? 'receita' : 'despesa'}</label>
+            <div className="mobile-card-amount-control">
+              <span>R$</span>
+              <input
+                id={`mobile-transaction-amount-${kind}`}
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value={form.valor}
+                onChange={event => setForm(current => ({ ...current, valor: event.target.value }))}
+                placeholder="0,00"
+                inputMode="decimal"
+              />
+            </div>
+          </div>
+          <div className="mobile-card-entry-fields">
+            <div className="mobile-card-entry-row">
+              <CalendarDays size={22} />
+              <div className="mobile-card-date-choices">
+                <span className="sr-only">Data do lançamento</span>
+                <button type="button" className={dateMode === 'today' ? 'is-selected' : ''} onClick={() => chooseDate(todayISO, 'today')}>Hoje</button>
+                <button type="button" className={dateMode === 'yesterday' ? 'is-selected' : ''} onClick={() => chooseDate(yesterdayISO, 'yesterday')}>Ontem</button>
+                <button type="button" className={dateMode === 'other' ? 'is-selected' : ''} onClick={() => setDateMode('other')}>Outros...</button>
+              </div>
+              {dateMode === 'other' && (
+                <input aria-label="Data do lançamento" className="mobile-card-other-date" type="date" value={form.data} onChange={event => setForm(current => ({ ...current, data: event.target.value }))} required />
+              )}
+            </div>
+            <label className="mobile-card-entry-row">
+              <span className="mobile-card-row-icon" aria-hidden="true">Aa</span>
+              <input className="mobile-card-line-input" required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Descrição" />
+            </label>
+            <label className="mobile-card-entry-row">
+              <span className="mobile-card-row-icon"><Tag size={20} /></span>
+              <select className="mobile-card-line-input" value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))} aria-label="Categoria">
+                {categories.map(category => <option key={category}>{category}</option>)}
+              </select>
+            </label>
+            {!income && (
+              <label className="mobile-card-entry-row">
+                <span className="mobile-card-row-icon"><CreditCardEntryIcon /></span>
+                <select className="mobile-card-line-input" value={form.pagamento} onChange={event => setForm(current => ({ ...current, pagamento: event.target.value }))} aria-label="Tipo de pagamento">
+                  {PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}
+                </select>
+              </label>
+            )}
+            <details className="mobile-card-more-details">
+              <summary>Mais detalhes</summary>
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-2 text-sm">Responsável</p>
+                  <UserChoices value={form.usuario} onChange={usuario => setForm(current => ({ ...current, usuario }))} color={accent} people={data.pessoas} />
+                </div>
+                <Field label="Observações"><textarea className={inputClass} rows="3" value={form.observacoes} onChange={event => setForm(current => ({ ...current, observacoes: event.target.value }))} placeholder="Detalhes opcionais..." /></Field>
+              </div>
+            </details>
+          </div>
+          <button type="submit" className="mobile-card-save" disabled={!readyToSave} aria-label={`Salvar ${title.toLowerCase()}`}>
+            <Check size={30} />
+          </button>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
