@@ -32,7 +32,7 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
       {menu && (
         <>
           <button type="button" className="mobile-nav-backdrop" onClick={() => setMenu('')} aria-label="Fechar menu" />
-          <section className="mobile-nav-panel" role="dialog" aria-modal="true" aria-label={panelTitle}>
+          <section className={`mobile-nav-panel ${menu === 'actions' ? 'is-actions-panel' : 'is-more-panel'}`} role="dialog" aria-modal="true" aria-label={panelTitle}>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold text-slate-900">{panelTitle}</h2>
               <button type="button" onClick={() => setMenu('')} className="mobile-panel-close" aria-label="Fechar">
@@ -41,8 +41,8 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
             </div>
             {menu === 'actions' && (
               <div className="grid grid-cols-2 gap-3">
-                {quickActions.map(({ id, label, Icon, color }) => (
-                  <button type="button" key={id} onClick={() => {
+                {quickActions.map(({ id, label, Icon, color }, index) => (
+                  <button type="button" key={id} style={{ '--action-index': index }} onClick={() => {
                     if (id === 'cartao') {
                       setMenu('');
                       onOpenCardEntry();
@@ -62,9 +62,23 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
             )}
             {menu === 'more' && (
               <div className="space-y-1">
-                <button type="button" onClick={() => chooseTab('cartao')} className="mobile-panel-link">
-                  <CreditCard size={19} /><span>Cartões de crédito</span>
+                <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Gerenciar lançamentos</p>
+                <button type="button" onClick={() => chooseTab('manage-income')} className="mobile-panel-link">
+                  <ArrowUpRight size={19} /><span>Editar/remover receitas</span>
                 </button>
+                <button type="button" onClick={() => chooseTab('manage-expense')} className="mobile-panel-link">
+                  <ArrowDownRight size={19} /><span>Editar/remover despesas</span>
+                </button>
+                <button type="button" onClick={() => chooseTab('manage-card')} className="mobile-panel-link">
+                  <CreditCard size={19} /><span>Editar/remover compras no cartão</span>
+                </button>
+                <button type="button" onClick={() => chooseTab('manage-fixed')} className="mobile-panel-link">
+                  <CalendarClock size={19} /><span>Editar/remover gastos fixos</span>
+                </button>
+                <button type="button" onClick={() => chooseTab('cartao')} className="mobile-panel-link">
+                  <CreditCard size={19} /><span>Gerenciar cartões de crédito</span>
+                </button>
+                <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Preferências</p>
                 <button type="button" onClick={() => { onToggleTheme(); setMenu(''); }} className="mobile-panel-link">
                   {darkMode ? <Sun size={19} /> : <Moon size={19} />}
                   <span>{darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'}</span>
@@ -90,12 +104,15 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
           <List size={21} /><span>Transações</span>
         </button>
         <button type="button" onClick={() => setMenu(menu === 'actions' ? '' : 'actions')} className={`mobile-nav-item mobile-nav-add${menu === 'actions' ? ' is-open' : ''}`} aria-label={menu === 'actions' ? 'Fechar ações rápidas' : 'Adicionar lançamento'} aria-expanded={menu === 'actions'}>
-          <span className="mobile-nav-add-icon">{menu === 'actions' ? <X size={29} /> : <Plus size={29} />}</span>
+          <span className="mobile-nav-add-icon">
+            <Plus className="mobile-add-plus" size={29} />
+            <X className="mobile-add-close" size={29} />
+          </span>
         </button>
         <button type="button" onClick={() => chooseTab('fixos')} className={`mobile-nav-item${activeTab === 'fixos' ? ' is-active' : ''}`} aria-current={activeTab === 'fixos' ? 'page' : undefined}>
           <CalendarClock size={21} /><span>Planejamento</span>
         </button>
-        <button type="button" onClick={() => setMenu(menu === 'more' ? '' : 'more')} className={`mobile-nav-item${activeTab === 'cartao' || menu === 'more' ? ' is-active' : ''}`} aria-expanded={menu === 'more'}>
+        <button type="button" onClick={() => setMenu(menu === 'more' ? '' : 'more')} className={`mobile-nav-item${activeTab === 'cartao' || activeTab.startsWith('manage-') || menu === 'more' ? ' is-active' : ''}`} aria-expanded={menu === 'more'}>
           <MoreHorizontal size={22} /><span>Mais</span>
         </button>
       </nav>

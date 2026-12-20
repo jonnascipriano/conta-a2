@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Pencil, Plus } from 'lucide-react';
 import { FIXED_CATEGORIES, formatBRL, formatDateBR, generateId, getFixedExpenseOccurrence, getTodayISO, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, UserBadge } from '../components/finance-shared';
 
@@ -8,31 +8,57 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
   const [form, setForm] = useState(() => blankFixedExpense(fixedDefaultUser));
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
+  const [editingId, setEditingId] = useState('');
 
   useEffect(() => {
     setForm(current => ({ ...current, usuario: fixedDefaultUser }));
   }, [fixedDefaultUser]);
 
-  function addFixedExpense(event) {
+  function saveFixedExpense(event) {
     event.preventDefault();
     const value = Number(form.valor);
     const dueDay = Number(form.diaVencimento);
     if (!form.descricao.trim() || !Number.isFinite(value) || value <= 0 || !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) return;
+    const fixedData = {
+      descricao: form.descricao.trim(),
+      valor: value,
+      diaVencimento: dueDay,
+      usuario: form.usuario,
+      categoria: form.categoria,
+      pagamento: form.pagamento
+    };
+    const editing = Boolean(editingId);
     setData(previous => ({
       ...previous,
-      gastosFixos: [...previous.gastosFixos, {
-        id: generateId('gf'),
-        descricao: form.descricao.trim(),
-        valor: value,
-        diaVencimento: dueDay,
-        usuario: form.usuario,
-        categoria: form.categoria,
-        pagamento: form.pagamento,
-        pagamentos: []
-      }]
+      gastosFixos: editing
+        ? previous.gastosFixos.map(item => item.id === editingId ? { ...item, ...fixedData } : item)
+        : [...previous.gastosFixos, { id: generateId('gf'), ...fixedData, pagamentos: [] }]
     }));
     setForm(blankFixedExpense(fixedDefaultUser));
-    notify('Gasto fixo cadastrado.');
+    setEditingId('');
+    notify(editing ? 'Gasto fixo atualizado.' : 'Gasto fixo cadastrado.');
+    if (entryMode) onCloseEntry();
+  }
+
+  function editFixedExpense(item) {
+    setEditingId(item.id);
+    setForm({
+      descricao: item.descricao,
+      valor: String(item.valor),
+      diaVencimento: String(item.diaVencimento),
+      usuario: item.usuario,
+      categoria: item.categoria,
+      pagamento: item.pagamento
+    });
+    window.requestAnimationFrame(() => {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      window.scrollTo({ top: 0, behavior });
+    });
+  }
+
+  function closeEntry() {
+    setEditingId('');
+    setForm(blankFixedExpense(fixedDefaultUser));
     if (entryMode) onCloseEntry();
   }
 
@@ -43,14 +69,14 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
     .filter(({ item }) => paymentFilter === 'all' || item.pagamento === paymentFilter)
     .sort((a, b) => a.occurrence.daysUntil - b.occurrence.daysUntil || a.occurrence.dueDate.localeCompare(b.occurrence.dueDate)), [data.gastosFixos, userFilter, statusFilter, paymentFilter]);
 
-  if (entryMode) {
+  if (entryMode || editingId) {
     return (
-      <section className="mobile-fixed-entry-screen" aria-label="Cadastrar gasto fixo">
+      <section className="mobile-fixed-entry-screen" aria-label={editingId ? 'Editar gasto fixo' : 'Cadastrar gasto fixo'}>
         <header className="mobile-fixed-entry-header">
-          <button type="button" onClick={onCloseEntry} aria-label="Voltar"><ArrowLeft size={25} /></button>
-          <h1>Novo gasto fixo</h1>
+          <button type="button" onClick={closeEntry} aria-label="Voltar"><ArrowLeft size={25} /></button>
+          <h1>{editingId ? 'Editar gasto fixo' : 'Novo gasto fixo'}</h1>
         </header>
-        <form className="mobile-fixed-entry-form" onSubmit={addFixedExpense}>
+        <form className="mobile-fixed-entry-form" onSubmit={saveFixedExpense}>
           <Field label="Descrição"><input className={inputClass} required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Ex: Aluguel, Água, Empréstimo" /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Valor mensal (R$)"><input className={inputClass} type="number" step="0.01" min="0.01" required value={form.valor} onChange={event => setForm(current => ({ ...current, valor: event.target.value }))} placeholder="0,00" /></Field>
@@ -61,7 +87,7 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
             <Field label="Categoria"><select className={inputClass} value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))}>{FIXED_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></Field>
             <Field label="Pagamento"><select className={inputClass} value={form.pagamento} onChange={event => setForm(current => ({ ...current, pagamento: event.target.value }))}>{PAYMENT_TYPES.map(payment => <option key={payment}>{payment}</option>)}</select></Field>
           </div>
-          <button type="submit" className="mobile-fixed-entry-save" aria-label="Salvar gasto fixo"><Plus size={27} /></button>
+          <button type="submit" className="mobile-fixed-entry-save" aria-label={editingId ? 'Salvar alterações' : 'Salvar gasto fixo'}>{editingId ? <Check size={27} /> : <Plus size={27} />}</button>
         </form>
       </section>
     );
@@ -95,6 +121,7 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
             usuario: latestItem.usuario,
             valor: Number(latestItem.valor),
             data: paidDate,
+            criadoEm: new Date().toISOString(),
             descricao: latestItem.descricao,
             categoria: latestItem.categoria,
             pagamento: latestItem.pagamento,
@@ -142,7 +169,8 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
                   <p className="mt-1 text-sm font-medium text-slate-700">{formatBRL(item.valor)} <span className="font-normal text-slate-500">• {item.categoria} • {item.pagamento}</span></p>
                   <p className={`mt-1 text-xs ${dueColor}`}>{dueLabel} • Vencimento {formatDateBR(occurrence.dueDate)}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => editFixedExpense(item)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100" aria-label={`Editar ${item.descricao}`}><Pencil size={15} />Editar</button>
                   <button type="button" disabled={occurrence.paidThisMonth} onClick={() => markPaid(item, occurrence)} className={`${buttonClass} px-3 py-2 text-xs ${occurrence.paidThisMonth ? 'fixed-expense-paid-button cursor-not-allowed bg-slate-300 text-slate-600' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`}>
                     {occurrence.paidThisMonth ? 'Pago neste mês' : 'Registrar pagamento'}
                   </button>

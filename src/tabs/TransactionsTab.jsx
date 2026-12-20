@@ -14,7 +14,7 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Todas');
   const [paymentFilter, setPaymentFilter] = useState('Todos');
-  const [dateMode, setDateMode] = useState('today');
+  const [dateMode, setDateMode] = useState('');
 
   useEffect(() => {
     if (!editingId) setForm(current => ({ ...current, usuario: defaultUser }));
@@ -22,9 +22,9 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
 
   useEffect(() => {
     if (entryMode) {
-      setDateMode('today');
+      setDateMode('');
       setEditingId('');
-      setForm(blankTransaction(defaultUser, income));
+      setForm({ ...blankTransaction(defaultUser, income), data: '' });
     }
   }, [entryMode, defaultUser, income]);
 
@@ -44,7 +44,7 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
       ...previous,
       [collection]: editingId
         ? previous[collection].map(item => item.id === editingId ? { ...item, ...payload } : item)
-        : [...previous[collection], { id: generateId(income ? 'g' : 'd'), ...payload }]
+        : [...previous[collection], { id: generateId(income ? 'g' : 'd'), criadoEm: new Date().toISOString(), ...payload }]
     }));
     notify(editingId ? `${title} atualizado!` : `${title} adicionado!`);
     resetForm();
@@ -54,6 +54,11 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
   function chooseDate(date, mode) {
     setForm(current => ({ ...current, data: date }));
     setDateMode(mode);
+  }
+
+  function chooseOtherDate() {
+    setForm(current => ({ ...current, data: '' }));
+    setDateMode('other');
   }
 
   function edit(item) {
@@ -98,7 +103,10 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
   const yesterday = new Date(`${todayISO}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayISO = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-  const readyToSave = Boolean(form.descricao.trim() && Number.isFinite(Number(form.valor)) && Number(form.valor) > 0 && form.data);
+  const hasValidAmount = Number.isFinite(Number(form.valor)) && Number(form.valor) > 0;
+  const hasValidDate = Boolean(form.data && dateMode);
+  const hasDescription = form.descricao.trim().length > 0;
+  const readyToSave = Boolean(hasDescription && hasValidAmount && hasValidDate);
 
   if (entryMode) {
     return (
@@ -128,29 +136,36 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
             </div>
           </div>
           <div className="mobile-card-entry-fields">
-            <div className="mobile-card-entry-row">
-              <CalendarDays size={22} />
-              <div className="mobile-card-date-choices">
-                <span className="sr-only">Data do lançamento</span>
-                <button type="button" className={dateMode === 'today' ? 'is-selected' : ''} onClick={() => chooseDate(todayISO, 'today')}>Hoje</button>
-                <button type="button" className={dateMode === 'yesterday' ? 'is-selected' : ''} onClick={() => chooseDate(yesterdayISO, 'yesterday')}>Ontem</button>
-                <button type="button" className={dateMode === 'other' ? 'is-selected' : ''} onClick={() => setDateMode('other')}>Outros...</button>
+            {!hasValidAmount && <p className="mobile-entry-prompt">Adicione um valor</p>}
+            {hasValidAmount && (
+              <div className="mobile-card-entry-row">
+                <CalendarDays size={22} />
+                <div className="mobile-card-date-choices">
+                  <span className="sr-only">Data do lançamento</span>
+                  <button type="button" className={dateMode === 'today' ? 'is-selected' : ''} onClick={() => chooseDate(todayISO, 'today')}>Hoje</button>
+                  <button type="button" className={dateMode === 'yesterday' ? 'is-selected' : ''} onClick={() => chooseDate(yesterdayISO, 'yesterday')}>Ontem</button>
+                  <button type="button" className={dateMode === 'other' ? 'is-selected' : ''} onClick={chooseOtherDate}>Outros...</button>
+                </div>
+                {dateMode === 'other' && (
+                  <input aria-label="Data do lançamento" className="mobile-card-other-date" type="date" value={form.data} onChange={event => setForm(current => ({ ...current, data: event.target.value }))} required />
+                )}
               </div>
-              {dateMode === 'other' && (
-                <input aria-label="Data do lançamento" className="mobile-card-other-date" type="date" value={form.data} onChange={event => setForm(current => ({ ...current, data: event.target.value }))} required />
-              )}
-            </div>
-            <label className="mobile-card-entry-row">
-              <span className="mobile-card-row-icon" aria-hidden="true">Aa</span>
-              <input className="mobile-card-line-input" required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Descrição" />
-            </label>
-            <label className="mobile-card-entry-row">
-              <span className="mobile-card-row-icon"><Tag size={20} /></span>
-              <select className="mobile-card-line-input" value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))} aria-label="Categoria">
-                {categories.map(category => <option key={category}>{category}</option>)}
-              </select>
-            </label>
-            {!income && (
+            )}
+            {hasValidAmount && hasValidDate && (
+              <label className="mobile-card-entry-row">
+                <span className="mobile-card-row-icon" aria-hidden="true">Aa</span>
+                <input className="mobile-card-line-input" required value={form.descricao} onChange={event => setForm(current => ({ ...current, descricao: event.target.value }))} placeholder="Descrição" />
+              </label>
+            )}
+            {hasValidAmount && hasValidDate && hasDescription && (
+              <label className="mobile-card-entry-row">
+                <span className="mobile-card-row-icon"><Tag size={20} /></span>
+                <select className="mobile-card-line-input" value={form.categoria} onChange={event => setForm(current => ({ ...current, categoria: event.target.value }))} aria-label="Categoria">
+                  {categories.map(category => <option key={category}>{category}</option>)}
+                </select>
+              </label>
+            )}
+            {hasValidAmount && hasValidDate && hasDescription && !income && (
               <label className="mobile-card-entry-row">
                 <span className="mobile-card-row-icon"><CreditCardEntryIcon /></span>
                 <select className="mobile-card-line-input" value={form.pagamento} onChange={event => setForm(current => ({ ...current, pagamento: event.target.value }))} aria-label="Tipo de pagamento">
@@ -158,16 +173,17 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
                 </select>
               </label>
             )}
-            <details className="mobile-card-more-details">
-              <summary>Mais detalhes</summary>
-              <div className="space-y-4">
-                <div>
-                  <p className="mb-2 text-sm">Responsável</p>
-                  <UserChoices value={form.usuario} onChange={usuario => setForm(current => ({ ...current, usuario }))} color={accent} people={data.pessoas} />
-                </div>
-                <Field label="Observações"><textarea className={inputClass} rows="3" value={form.observacoes} onChange={event => setForm(current => ({ ...current, observacoes: event.target.value }))} placeholder="Detalhes opcionais..." /></Field>
-              </div>
-            </details>
+            {hasValidAmount && hasValidDate && hasDescription && (
+              <section className="mobile-card-details-step">
+                <p className="mb-2 text-sm">Responsável</p>
+                <UserChoices value={form.usuario} onChange={usuario => setForm(current => ({ ...current, usuario }))} color={accent} people={data.pessoas} />
+              </section>
+            )}
+            {hasValidAmount && hasValidDate && hasDescription && (
+              <Field label="Observações" className="mobile-transaction-notes">
+                <textarea className={inputClass} rows="2" value={form.observacoes} onChange={event => setForm(current => ({ ...current, observacoes: event.target.value }))} placeholder="Detalhes opcionais..." />
+              </Field>
+            )}
           </div>
           <button type="submit" className="mobile-card-save" disabled={!readyToSave} aria-label={`Salvar ${title.toLowerCase()}`}>
             <Check size={30} />

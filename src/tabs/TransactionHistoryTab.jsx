@@ -20,6 +20,7 @@ export default function TransactionHistoryTab({ data, userFilter }) {
         id: `income-${item.id}`,
         kind: 'income',
         date: item.data,
+        sortTimestamp: getSortTimestamp(item.criadoEm, item.data),
         dateLabel: formatDateBR(item.data),
         users: [item.usuario],
         description: item.descricao,
@@ -32,6 +33,7 @@ export default function TransactionHistoryTab({ data, userFilter }) {
         id: `expense-${item.id}`,
         kind: 'expense',
         date: item.data,
+        sortTimestamp: getSortTimestamp(item.criadoEm, item.data),
         dateLabel: formatDateBR(item.data),
         users: [item.usuario],
         description: item.descricao,
@@ -48,6 +50,7 @@ export default function TransactionHistoryTab({ data, userFilter }) {
           id: `card-${item.id}`,
           kind: 'card',
           date,
+          sortTimestamp: getSortTimestamp(item.criadoEm, date),
           dateLabel: item.dataCompra
             ? formatDateBR(item.dataCompra)
             : year && month >= 1 && month <= 12
@@ -63,7 +66,7 @@ export default function TransactionHistoryTab({ data, userFilter }) {
     return [...incomes, ...expenses, ...cardPurchases]
       .filter(item => typeFilter === 'all' || item.kind === typeFilter)
       .filter(item => !search || `${item.description} ${item.detail}`.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')))
-      .sort((first, second) => (second.date || '').localeCompare(first.date || ''));
+      .sort((first, second) => second.sortTimestamp - first.sortTimestamp);
   }, [data, search, typeFilter, userFilter]);
 
   return (
@@ -117,4 +120,13 @@ export default function TransactionHistoryTab({ data, userFilter }) {
       </section>
     </section>
   );
+}
+
+function getSortTimestamp(createdAt, fallbackDate) {
+  const timestamp = createdAt
+    ? Date.parse(createdAt)
+    : fallbackDate
+      ? Date.parse(`${fallbackDate.slice(0, 10)}T00:00:00.000Z`)
+      : 0;
+  return Number.isFinite(timestamp) ? timestamp : 0;
 }

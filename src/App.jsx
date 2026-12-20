@@ -18,6 +18,7 @@ import TransactionsTab from './tabs/TransactionsTab';
 import CardsTab from './tabs/CardsTab';
 import FixedExpensesTab from './tabs/FixedExpensesTab';
 import TransactionHistoryTab from './tabs/TransactionHistoryTab';
+import RecordManagementTab from './tabs/RecordManagementTab';
 
 function App() {
   const [data, setData] = useState(createEmptyState);
@@ -405,6 +406,17 @@ function App() {
           <div className={activeTab === 'fixos' ? '' : 'hidden'}>
             <FixedExpensesTab data={data} setData={setSyncedData} userFilter={userFilter} defaultUser={defaultUser} notify={notify} askConfirm={askConfirm} entryMode={fixedExpenseEntryOpen} onCloseEntry={closeFixedExpenseEntry} onAddFixed={openFixedExpenseEntry} />
           </div>
+          {activeTab.startsWith('manage-') && (
+            <RecordManagementTab
+              key={activeTab}
+              kind={activeTab.slice('manage-'.length)}
+              data={data}
+              setData={setSyncedData}
+              userFilter={userFilter}
+              notify={notify}
+              askConfirm={askConfirm}
+            />
+          )}
         </main>
       </div>
       <MobileBottomNavigation
