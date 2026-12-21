@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarClock, CreditCard, Download, History, LayoutDashboard, LogOut, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { CalendarDays, CalendarClock, ChevronLeft, ChevronRight, CreditCard, Download, History, LayoutDashboard, LogOut, Moon, Sun, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { isAdditionalPerson, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 
 const tabs = [
@@ -29,8 +29,15 @@ export function AppNavigation({ activeTab, onTab }) {
 }
 
 export function AppHeader({ people, userFilter, onUserFilter, month, year, onMonth, onYear, darkMode, onToggleTheme, userEmail, syncStatus, onSignOut, onInstall, isInstalled }) {
-  const years = Array.from({ length: 5 }, (_, index) => year - 2 + index);
+  const years = Array.from({ length: 11 }, (_, index) => year - 5 + index);
   const personFilters = ['Todos', 'Jonnas', 'Lídia', ...(people.some(isAdditionalPerson) ? [OTHER_PEOPLE_FILTER] : [])];
+
+  function changeMonth(offset) {
+    const selectedDate = new Date(year, month - 1 + offset, 1);
+    onMonth(selectedDate.getMonth() + 1);
+    onYear(selectedDate.getFullYear());
+  }
+
   return (
     <header className="app-header sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -56,15 +63,21 @@ export function AppHeader({ people, userFilter, onUserFilter, month, year, onMon
                 </button>
               ))}
             </div>
-            <div className="app-date-control flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5">
+            <div className="app-date-control flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5" role="group" aria-label="Selecionar período">
               <CalendarDays size={16} className="text-slate-500" />
-              <select aria-label="Mês" value={month} onChange={event => onMonth(Number(event.target.value))} className="cursor-pointer bg-transparent text-xs font-medium text-slate-800 focus:outline-none">
+              <button type="button" onClick={() => changeMonth(-1)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" aria-label="Mês anterior">
+                <ChevronLeft size={17} />
+              </button>
+              <select aria-label="Mês" value={month} onChange={event => onMonth(Number(event.target.value))} className="min-w-0 cursor-pointer bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
                 {MONTH_FULL_NAMES.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
               </select>
               <span className="text-xs text-slate-400">/</span>
-              <select aria-label="Ano" value={year} onChange={event => onYear(Number(event.target.value))} className="cursor-pointer bg-transparent text-xs font-medium text-slate-800 focus:outline-none">
+              <select aria-label="Ano" value={year} onChange={event => onYear(Number(event.target.value))} className="cursor-pointer bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
                 {years.map(item => <option key={item} value={item}>{item}</option>)}
               </select>
+              <button type="button" onClick={() => changeMonth(1)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" aria-label="Próximo mês">
+                <ChevronRight size={17} />
+              </button>
             </div>
             <button type="button" onClick={onToggleTheme} className="app-header-theme inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 transition hover:bg-slate-200" aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'} aria-pressed={darkMode}>
               {darkMode ? <Sun size={16} /> : <Moon size={16} />}

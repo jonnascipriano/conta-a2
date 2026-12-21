@@ -733,13 +733,14 @@
   }
 
   .app-date-control {
-    grid-column: 2;
-    grid-row: 1;
-    gap: 0.25rem;
-    padding: 0.45rem 0.5rem;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: center;
+    max-width: 100%;
+    padding: 0.25rem 0.5rem;
   }
 
-  .app-date-control svg {
+  .app-date-control > svg:first-child {
     display: none;
   }
 
