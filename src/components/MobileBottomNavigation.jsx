@@ -63,7 +63,7 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
             )}
             {menu === 'planning' && (
               <div className="space-y-1">
-                <button type="button" onClick={() => chooseTab('cartao')} className="mobile-panel-link">
+                <button type="button" onClick={() => chooseTab('manage-card')} className="mobile-panel-link">
                   <CreditCard size={19} /><span>Cartões de Crédito</span>
                 </button>
                 <button type="button" onClick={() => chooseTab('fixos')} className="mobile-panel-link">
