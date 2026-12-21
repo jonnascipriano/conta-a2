@@ -699,6 +699,9 @@
   }
 
   .app-brand {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
     gap: 0.625rem;
   }
 
@@ -721,6 +724,7 @@
     grid-row: 2;
     width: 100%;
     justify-self: stretch;
+    justify-content: center;
     scrollbar-width: none;
   }
 
