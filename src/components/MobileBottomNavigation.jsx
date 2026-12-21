@@ -109,10 +109,10 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
             <X className="mobile-add-close" size={29} />
           </span>
         </button>
-        <button type="button" onClick={() => chooseTab('fixos')} className={`mobile-nav-item${activeTab === 'fixos' ? ' is-active' : ''}`} aria-current={activeTab === 'fixos' ? 'page' : undefined}>
-          <CalendarClock size={21} /><span>Planejamento</span>
+        <button type="button" onClick={() => chooseTab('manage-card')} className={`mobile-nav-item${activeTab === 'manage-card' ? ' is-active' : ''}`} aria-current={activeTab === 'manage-card' ? 'page' : undefined}>
+          <CreditCard size={21} /><span>Contas de Cartão</span>
         </button>
-        <button type="button" onClick={() => setMenu(menu === 'more' ? '' : 'more')} className={`mobile-nav-item${activeTab === 'cartao' || activeTab.startsWith('manage-') || menu === 'more' ? ' is-active' : ''}`} aria-expanded={menu === 'more'}>
+        <button type="button" onClick={() => setMenu(menu === 'more' ? '' : 'more')} className={`mobile-nav-item${activeTab === 'cartao' || (activeTab.startsWith('manage-') && activeTab !== 'manage-card') || menu === 'more' ? ' is-active' : ''}`} aria-expanded={menu === 'more'}>
           <MoreHorizontal size={22} /><span>Mais</span>
         </button>
       </nav>

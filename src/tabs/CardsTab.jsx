@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, CalendarDays, Check, CheckCircle2, CreditCard as CreditCardIcon, FileText as ReceiptIcon, Pencil, Plus, Trash2 } from 'lucide-react';
 import { formatBRL, generateId, getInstallmentForMonth, getPurchaseParticipants, getPurchaseShareValue, getTodayISO, MONTH_FULL_NAMES, OTHER_PEOPLE_FILTER } from '../data';
 import { buttonClass, cardClass, DataTable, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
@@ -274,7 +275,7 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
   })[key]);
 
   if (purchaseEntryMode) {
-    return (
+    return createPortal(
       <section className="mobile-card-entry-screen" aria-label="Nova despesa no cartão">
         <header className="mobile-card-entry-header">
           <button type="button" onClick={onClosePurchaseEntry} className="mobile-card-back" aria-label="Voltar">
@@ -377,7 +378,8 @@ export function CardsTab({ data, setData, userFilter, defaultUser, setDefaultUse
             </button>
           </form>
         )}
-      </section>
+      </section>,
+      document.body
     );
   }
 

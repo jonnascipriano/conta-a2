@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, CalendarDays, Check, CreditCard as CreditCardEntryIcon, Pencil, Plus, Search, Tag, Trash2 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, formatBRL, formatDateBR, generateId, getTodayISO, INCOME_CATEGORIES, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, smallInputClass, UserBadge, UserChoices } from '../components/finance-shared';
@@ -109,7 +110,7 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
   const readyToSave = Boolean(hasDescription && hasValidAmount && hasValidDate);
 
   if (entryMode) {
-    return (
+    return createPortal(
       <section className="mobile-card-entry-screen mobile-transaction-entry-screen" aria-label={`Nova ${title.toLowerCase()}`}>
         <header className="mobile-card-entry-header">
           <button type="button" onClick={onCloseEntry} className="mobile-card-back" aria-label="Voltar">
@@ -189,7 +190,8 @@ export function TransactionsTab({ kind, data, setData, userFilter, defaultUser, 
             <Check size={30} />
           </button>
         </form>
-      </section>
+      </section>,
+      document.body
     );
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, Pencil, Plus } from 'lucide-react';
 import { FIXED_CATEGORIES, formatBRL, formatDateBR, generateId, getFixedExpenseOccurrence, getTodayISO, matchesPersonFilter, PAYMENT_TYPES } from '../data';
 import { buttonClass, cardClass, Field, inputClass, UserBadge } from '../components/finance-shared';
@@ -70,7 +71,7 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
     .sort((a, b) => a.occurrence.daysUntil - b.occurrence.daysUntil || a.occurrence.dueDate.localeCompare(b.occurrence.dueDate)), [data.gastosFixos, userFilter, statusFilter, paymentFilter]);
 
   if (entryMode || editingId) {
-    return (
+    return createPortal(
       <section className="mobile-fixed-entry-screen" aria-label={editingId ? 'Editar gasto fixo' : 'Cadastrar gasto fixo'}>
         <header className="mobile-fixed-entry-header">
           <button type="button" onClick={closeEntry} aria-label="Voltar"><ArrowLeft size={25} /></button>
@@ -89,7 +90,8 @@ export function FixedExpensesTab({ data, setData, userFilter, defaultUser, notif
           </div>
           <button type="submit" className="mobile-fixed-entry-save" aria-label={editingId ? 'Salvar alterações' : 'Salvar gasto fixo'}>{editingId ? <Check size={27} /> : <Plus size={27} />}</button>
         </form>
-      </section>
+      </section>,
+      document.body
     );
   }
 

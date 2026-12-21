@@ -549,7 +549,7 @@
 
 .mobile-card-save {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 2.75rem);
+  bottom: calc(env(safe-area-inset-bottom) + 1rem);
   left: 50%;
   display: inline-flex;
   width: 4.5rem;
@@ -592,9 +592,13 @@
   position: fixed;
   z-index: 70;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
   padding-top: env(safe-area-inset-top);
   background: #17171b;
   color: #f8fafc;
@@ -662,7 +666,7 @@
 .mobile-fixed-entry-save {
   position: fixed;
   z-index: 1;
-  bottom: calc(env(safe-area-inset-bottom) + 2.75rem);
+  bottom: calc(env(safe-area-inset-bottom) + 1rem);
   left: 50%;
   display: inline-flex;
   width: 4.5rem;

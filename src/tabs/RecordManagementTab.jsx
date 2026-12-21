@@ -176,7 +176,6 @@ export default function RecordManagementTab({ kind, data, setData, userFilter, n
         <>
           <p className="mt-1 text-sm text-slate-600">{card?.nome || 'Cartão removido'} · {item.parcelaInicial}/{item.totalParcelas} parcelas</p>
           <p className="mt-1 text-sm font-semibold text-indigo-600">{formatBRL(item.valorParcela)} por parcela</p>
-          {item.divididoComLidia && <p className="mt-1 text-xs text-slate-500">Dividida com Lídia</p>}
         </>
       );
     }
@@ -191,7 +190,7 @@ export default function RecordManagementTab({ kind, data, setData, userFilter, n
   return (
     <section className={`record-management-screen ${cardClass} w-full`}>
       <header className="mb-5">
-        <h1 className="text-lg font-semibold text-slate-900">Gerenciar {settings.title.toLocaleLowerCase('pt-BR')}</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{kind === 'card' ? 'Contas de Cartão' : `Gerenciar ${settings.title.toLocaleLowerCase('pt-BR')}`}</h1>
         <p className="mt-1 text-sm text-slate-500">Lista de {records.length} {records.length === 1 ? settings.singular : settings.title.toLocaleLowerCase('pt-BR')}. Escolha um item para editar ou remover.</p>
       </header>
       <div className="space-y-3">
@@ -202,7 +201,9 @@ export default function RecordManagementTab({ kind, data, setData, userFilter, n
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-semibold text-slate-900">{item.descricao}</h2>
-                <UserBadge user={item.usuario} />
+                {kind === 'card'
+                  ? getPurchaseParticipants(item).map(({ usuario }) => <UserBadge key={usuario} user={usuario} />)
+                  : <UserBadge user={item.usuario} />}
                 {(kind === 'income' || kind === 'expense') && <strong className={`text-sm ${income ? 'text-emerald-600' : 'text-rose-600'}`}>{formatBRL(item.valor)}</strong>}
               </div>
               {renderDetails(item)}
