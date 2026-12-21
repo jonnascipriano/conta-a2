@@ -25,7 +25,8 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
     onSelect(tab);
   }
 
-  const panelTitle = menu === 'actions' ? 'Adicionar lançamento' : 'Mais opções';
+  const panelTitle = menu === 'actions' ? 'Adicionar lançamento' : menu === 'planning' ? 'Planejamento' : 'Mais opções';
+  const isPlanningActive = ['cartao', 'fixos', 'manage-card', 'manage-fixed'].includes(activeTab);
 
   return (
     <>
@@ -58,6 +59,16 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
                     <span>{label}</span>
                   </button>
                 ))}
+              </div>
+            )}
+            {menu === 'planning' && (
+              <div className="space-y-1">
+                <button type="button" onClick={() => chooseTab('cartao')} className="mobile-panel-link">
+                  <CreditCard size={19} /><span>Cartões de Crédito</span>
+                </button>
+                <button type="button" onClick={() => chooseTab('fixos')} className="mobile-panel-link">
+                  <CalendarClock size={19} /><span>Gastos Fixos</span>
+                </button>
               </div>
             )}
             {menu === 'more' && (
@@ -109,10 +120,17 @@ export default function MobileBottomNavigation({ activeTab, onSelect, onOpenTran
             <X className="mobile-add-close" size={29} />
           </span>
         </button>
-        <button type="button" onClick={() => chooseTab('manage-card')} className={`mobile-nav-item${activeTab === 'manage-card' ? ' is-active' : ''}`} aria-current={activeTab === 'manage-card' ? 'page' : undefined}>
-          <CreditCard size={21} /><span>Contas de Cartão</span>
+        <button
+          type="button"
+          onClick={() => setMenu(menu === 'planning' ? '' : 'planning')}
+          className={`mobile-nav-item${menu === 'planning' || isPlanningActive ? ' is-active' : ''}`}
+          aria-current={isPlanningActive ? 'page' : undefined}
+          aria-haspopup="dialog"
+          aria-expanded={menu === 'planning'}
+        >
+          <CalendarClock size={21} /><span>Planejamento</span>
         </button>
-        <button type="button" onClick={() => setMenu(menu === 'more' ? '' : 'more')} className={`mobile-nav-item${activeTab === 'cartao' || (activeTab.startsWith('manage-') && activeTab !== 'manage-card') || menu === 'more' ? ' is-active' : ''}`} aria-expanded={menu === 'more'}>
+        <button type="button" onClick={() => setMenu(menu === 'more' ? '' : 'more')} className={`mobile-nav-item${(activeTab.startsWith('manage-') && !['manage-card', 'manage-fixed'].includes(activeTab)) || menu === 'more' ? ' is-active' : ''}`} aria-expanded={menu === 'more'}>
           <MoreHorizontal size={22} /><span>Mais</span>
         </button>
       </nav>
